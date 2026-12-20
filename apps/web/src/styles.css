@@ -1,0 +1,141 @@
+:root {
+  color-scheme: light;
+  --primary: #7c3aed;
+  --primary-hover: #6d28d9;
+  --soft-purple: #e9d5ff;
+  --light-purple: #f5f3ff;
+  --page-background: #f8fafc;
+  --card: #fff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --success: #166534;
+  --success-surface: #f0fdf4;
+  --danger: #991b1b;
+  --danger-surface: #fef2f2;
+  --card-radius: 12px;
+  --button-radius: 8px;
+  --font-body: 'Inter Variable', sans-serif;
+  --font-heading: 'Plus Jakarta Sans Variable', var(--font-body);
+  font: 400 16px/1.6 var(--font-body);
+  color: var(--text);
+  background: var(--page-background);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-family: var(--font-heading); line-height: 1.25; }
+h1 { font-size: clamp(1.75rem, 3.5vw, 2rem); letter-spacing: -.03em; }
+h2 { font-size: 1.25rem; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+
+.container { width: min(100% - 3rem, 68rem); margin-inline: auto; }
+.skip-link {
+  position: fixed;
+  z-index: 1;
+  top: .75rem;
+  left: 1rem;
+  transform: translateY(-180%);
+  border-radius: var(--button-radius);
+  color: var(--card);
+  background: var(--primary-hover);
+  padding: .5rem .75rem;
+}
+.skip-link:focus { transform: none; }
+.topbar { background: var(--card); border-bottom: 1px solid var(--border); }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 72px;
+  font: 800 1.125rem var(--font-heading);
+  letter-spacing: -.02em;
+}
+.brand-icon, .intro-icon { display: grid; place-items: center; flex: none; }
+.brand-icon {
+  inline-size: 40px;
+  block-size: 40px;
+  color: var(--card);
+  background: var(--primary);
+  border-radius: var(--button-radius);
+}
+.overview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: clamp(2rem, 7vw, 6.5rem);
+  padding-block: clamp(2rem, 8vw, 6rem);
+}
+.intro { display: grid; justify-items: start; gap: 1rem; padding-block: 1rem; }
+.intro p { color: var(--muted); }
+.intro-icon {
+  width: 56px;
+  height: 56px;
+  color: var(--primary-hover);
+  background: var(--light-purple);
+  border: 1px solid var(--soft-purple);
+  border-radius: var(--card-radius);
+}
+.status-card {
+  min-width: 0;
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  box-shadow: 0 4px 16px rgb(31 41 55 / 5%);
+}
+.status-detail {
+  --status-text: var(--primary-hover);
+  --status-surface: var(--light-purple);
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: 1rem;
+  background: var(--status-surface);
+  border-radius: var(--button-radius);
+}
+.status-detail[data-status='ready'] {
+  --status-text: var(--success);
+  --status-surface: var(--success-surface);
+}
+.status-detail[data-status='unavailable'] {
+  --status-text: var(--danger);
+  --status-surface: var(--danger-surface);
+}
+.status-icon { flex: none; color: var(--status-text); }
+.status-title { color: var(--status-text); font-size: .9375rem; font-weight: 700; }
+.status-description, .status-meta { font-size: .875rem; }
+.status-meta { margin-top: .25rem; font-size: .8125rem; overflow-wrap: anywhere; }
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  gap: .5rem;
+  min-height: 44px;
+  padding: .5rem 1rem;
+  border: 0;
+  border-radius: var(--button-radius);
+  font: 600 .875rem var(--font-body);
+  color: var(--card);
+  background: var(--primary);
+  cursor: pointer;
+  transition: background-color 180ms;
+}
+.button:hover { background: var(--primary-hover); }
+.button[aria-disabled='true'] { background: var(--muted); cursor: wait; }
+[data-status='loading'] .status-icon { animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 767px) {
+  .container { width: min(100% - 2rem, 36rem); }
+  .overview { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .intro { padding-block: 0; }
+  .status-card { padding: 1.125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

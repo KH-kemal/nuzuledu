@@ -1,0 +1,1248 @@
+openapi: 3.1.0
+info:
+  title: NuzulEdu API
+  version: 0.7.0
+  description: Kontrak kesehatan, identitas, pembelajaran, penilaian dan kegiatan akademik.
+servers:
+  - url: /api/v1
+paths:
+  /search:
+    get:
+      operationId: searchAcademic
+      summary: Cari materi, tugas dan pengumuman sesuai akses serta siswa untuk guru
+      security: [{session: []}]
+      parameters:
+        - {in: query, name: q, required: true, schema: {type: string, minLength: 2, maxLength: 80}}
+      responses:
+        '200': {description: Maksimal empat hasil per kategori}
+        '422': {description: Pencarian tidak valid}
+  /me/preferences:
+    patch:
+      operationId: appearance
+      summary: Tema dan gerakan akun
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [theme, reduced_motion], properties: {theme: {enum: [light, dark]}, reduced_motion: {type: boolean}}}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /admin/site:
+    post:
+      operationId: editSite
+      summary: Identitas situs
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {type: object, required: [name], properties: {name: {type: string}, subject: {type: string}, teacher: {type: string}, logo: {type: string, format: binary}, remove_logo: {type: boolean}}}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /site:
+    get:
+      operationId: site
+      summary: Identitas publik
+      security: []
+      responses:
+        '200': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /site/logo:
+    get:
+      operationId: siteLogo
+      summary: Logo situs
+      security: []
+      responses:
+        '200': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /admin/students/import:
+    post:
+      operationId: importStudents
+      summary: Pratinjau atau proses data valid
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {type: object, required: [file, apply], properties: {file: {type: string, format: binary}, apply: {type: boolean}}}
+      responses:
+        '200': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /admin/reports:
+    get:
+      operationId: reports
+      summary: Daftar ekspor pemilik
+      security: [{session: []}]
+      parameters:
+        - {in: query, name: page, required: false, schema: {type: integer}}
+      responses:
+        '200':
+          description: Riwayat ekspor terbaru milik akun ini
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, more]
+                properties:
+                  more: {type: boolean}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: integer}
+                        kind: {enum: [students, assignments, materials, grades, attendance, progress]}
+                        format: {enum: [csv, xlsx]}
+                        status: {enum: [queued, processing, completed, failed, expired]}
+                        created_at: {type: string}
+                        expires_at: {type: [string, 'null']}
+                        error: {type: [string, 'null']}
+                        filters: {type: [object, array]}
+        default: {description: Data atau akses tidak valid}
+    post:
+      operationId: requestReport
+      summary: Antrekan ekspor
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReportInput'}
+      responses:
+        '202': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /admin/reports/{id}/download:
+    get:
+      operationId: downloadReport
+      summary: Unduhan privat sebelum kedaluwarsa
+      security: [{session: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /admin/reports/{id}/retry:
+    post:
+      operationId: retryReport
+      summary: Ulangi laporan gagal
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '202': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /dashboard:
+    get:
+      operationId: dashboard
+      summary: Ringkasan sesuai peran dan statistik nullable jika Go gagal
+      security: [{session: []}]
+      responses:
+        '200':
+          description: Ringkasan sesuai akun
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stats: {$ref: '#/components/schemas/Progress'}
+                  tasks: {type: integer}
+                  materials: {type: integer}
+                  upcoming: {type: array, items: {type: object}}
+                  lessons: {type: array, items: {type: object}}
+                  deadlines: {type: array, items: {type: object}}
+                  announcements: {type: array, items: {type: object}}
+        default: {description: Data atau akses tidak valid}
+  /monitoring:
+    get:
+      operationId: monitor
+      summary: Metrik siswa sesuai cakupan dan hasil paginasi
+      security: [{session: []}]
+      parameters:
+        - {in: query, name: class_id, required: false, schema: {type: integer}}
+        - {in: query, name: chapter_id, required: false, schema: {type: integer}}
+        - {in: query, name: student_id, required: false, schema: {type: integer}}
+        - {in: query, name: page, required: false, schema: {type: integer}}
+        - {in: query, name: q, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: Sepuluh siswa per halaman. Siswa hanya memperoleh data sendiri.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Progress'}}
+                  more: {type: boolean}
+                  chapters: {type: array, items: {type: object}}
+        default: {description: Data atau akses tidak valid}
+  /calendar:
+    get:
+      operationId: calendar
+      summary: Agenda WIB berdasarkan sumber aktif
+      security: [{session: []}]
+      parameters:
+        - {in: query, name: from, required: true, schema: {type: string, format: date}}
+        - {in: query, name: to, required: true, schema: {type: string, format: date}}
+        - {in: query, name: kind, required: false, schema: {type: string}}
+      responses:
+        '200': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /notifications:
+    get:
+      operationId: notifications
+      summary: Peristiwa yang masih diizinkan serta status baca dan preferensi
+      security: [{session: []}]
+      parameters:
+        - {in: query, name: page, required: false, schema: {type: integer}}
+      responses:
+        '200': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /notifications/read:
+    post:
+      operationId: readNotices
+      summary: Tandai satu atau semua notifikasi yang terlihat
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {key: {type: string}, all: {type: boolean}}}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /notifications/preferences:
+    patch:
+      operationId: noticePreferences
+      summary: Preferensi notifikasi pribadi
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [muted], properties: {muted: {type: array, items: {type: string}}}}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: Data atau akses tidak valid}
+  /academic/{kind}:
+    get:
+      operationId: academicIndex
+      summary: Daftar sesuai peran, dengan ringkasan kehadiran pribadi
+      security: [{session: []}]
+      parameters:
+        - {in: path, name: kind, required: true, schema: {type: string, enum: [schedules, attendance, announcements]}}
+        - {in: query, name: page, schema: {type: integer, minimum: 1}}
+      responses:
+        '200': {description: Halaman hasil, content: {application/json: {schema: {$ref: '#/components/schemas/AcademicPage'}}}}
+        default: {description: 'Akses ditolak, data tidak valid atau status sudah berubah'}
+  /admin/academic/{key}:
+    post:
+      operationId: saveAcademic
+      summary: Buat atau ubah jadwal dan pengumuman, atau buat sesi
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: key, required: true, schema: {type: string, enum: [schedules, attendance, announcements]}}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/AcademicInput'}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: 'Akses ditolak, data tidak valid atau status sudah berubah'}
+    delete:
+      operationId: archiveAcademic
+      summary: Arsipkan konten dan batalkan sesi terkait
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: key, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: 'Akses ditolak, data tidak valid atau status sudah berubah'}
+  /admin/academic/{id}/history:
+    get:
+      operationId: academicHistory
+      summary: Riwayat perubahan untuk guru
+      security: [{session: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+        - {in: query, name: page, schema: {type: integer, minimum: 1}}
+      responses:
+        '200': {description: Halaman hasil, content: {application/json: {schema: {$ref: '#/components/schemas/AcademicPage'}}}}
+        default: {description: 'Akses ditolak, data tidak valid atau status sudah berubah'}
+  /academic/{id}/attachment:
+    get:
+      operationId: academicAttachment
+      summary: Lampiran pengumuman dalam cakupan
+      security: [{session: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Berhasil}
+        default: {description: 'Akses ditolak, data tidak valid atau status sudah berubah'}
+  /admin/attendance/{id}/{action}:
+    post:
+      operationId: controlAttendance
+      summary: Buka atau finalisasi sesi
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+        - {in: path, name: action, required: true, schema: {type: string, enum: [open, close]}}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: 'Akses ditolak, data tidak valid atau status sudah berubah'}
+  /attendance/{id}/records:
+    get:
+      operationId: attendanceRoster
+      summary: Peserta sesi untuk guru atau catatan sendiri untuk siswa
+      security: [{session: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+        - {in: query, name: page, schema: {type: integer, minimum: 1}}
+      responses:
+        '200': {description: Halaman hasil, content: {application/json: {schema: {$ref: '#/components/schemas/AcademicPage'}}}}
+        default: {description: 'Akses ditolak, data tidak valid atau status sudah berubah'}
+  /student/attendance/{id}/check-in:
+    post:
+      operationId: checkIn
+      summary: Check-in idempoten selama sesi aktif
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: 'Akses ditolak, data tidak valid atau status sudah berubah'}
+  /student/attendance/{id}/requests:
+    post:
+      operationId: requestAbsence
+      summary: Permohonan izin atau sakit
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/Absence'}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: 'Akses ditolak, data tidak valid atau status sudah berubah'}
+  /admin/attendance/records/{id}:
+    patch:
+      operationId: reviewAttendance
+      summary: Persetujuan, penolakan atau koreksi dengan alasan
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Review'}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: 'Akses ditolak, data tidak valid atau status sudah berubah'}
+  /attendance/records/{id}/proof:
+    get:
+      operationId: absenceProof
+      summary: Bukti privat untuk pemilik atau guru
+      security: [{session: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Berhasil}
+        default: {description: 'Akses ditolak, data tidak valid atau status sudah berubah'}
+  /grades:
+    get:
+      operationId: listGrades
+      summary: Riwayat penilaian sesuai akses. Siswa hanya menerima publikasi sendiri.
+      security: [{session: []}]
+      parameters:
+        - {in: query, name: page, schema: {type: integer, minimum: 1}}
+        - {in: query, name: assignment_id, schema: {type: integer}}
+      responses:
+        '200':
+          description: Riwayat terbaru dahulu dan jumlah tugas dalam cakupan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/Grade'}}
+                  more: {type: boolean}
+                  total_assignments: {type: integer}
+        default: {description: Sesi atau filter tidak valid}
+  /admin/submissions/{id}/grade:
+    post:
+      operationId: draftGrade
+      summary: Tambahkan draf pada pengumpulan terbaru. Revisi memerlukan komentar.
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision]
+              properties:
+                score: {type: [number, 'null'], minimum: 0, multipleOf: 0.01}
+                feedback: {type: [string, 'null'], maxLength: 5000}
+                revision: {type: boolean}
+                revision_due_at: {type: [string, 'null'], format: date-time}
+      responses:
+        '201': {description: Draf tersimpan, content: {application/json: {schema: {type: object, properties: {id: {type: integer}}}}}}
+        '409': {description: Versi pengumpulan sudah berganti}
+        default: {description: Data atau akses tidak valid}
+  /admin/grades/{id}/publish:
+    post:
+      operationId: publishGrade
+      summary: Terbitkan draf terbaru sekali berdasarkan ID draf
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: Terbit atau sudah pernah diterbitkan}
+        '409': {description: Draf atau pengumpulan telah digantikan}
+        default: {description: Data atau akses tidak valid}
+  /learning:
+    get:
+      operationId: listLearning
+      parameters:
+        - {in: query, name: kind, required: true, schema: {type: string, enum: [chapters, materials, assignments]}}
+        - {in: query, name: page, schema: {type: integer, minimum: 1}}
+      summary: Bab, materi, tugas sesuai akses dan progres pribadi. Filter kind dan page.
+      security: [{session: []}]
+      responses:
+        '200':
+          description: Maksimal 50 konten terurut. Waktu respons UTC dalam format YYYY-MM-DD HH:mm:ss.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  more: {type: boolean}
+                  classes: {type: array, items: {type: object, properties: {id: {type: integer}, name: {type: string}}}}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: integer}
+                        kind: {enum: [chapters, materials, assignments]}
+                        title: {type: string}
+                        completed: {type: integer}
+                        opened: {type: [string, 'null']}
+                        file: {$ref: '#/components/schemas/LearningFile'}
+        default: {description: Akses ditolak atau data tidak valid}
+  /admin/learning/{kind}:
+    post:
+      operationId: saveLearning
+      summary: Buat atau ganti konten berdasarkan id opsional.
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: kind, required: true, schema: {type: string, enum: [chapters, materials, assignments]}}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/LearningInput'}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: Akses ditolak atau data tidak valid}
+  /admin/learning/{kind}/{id}:
+    delete:
+      operationId: archiveLearning
+      summary: Arsipkan tanpa menghapus riwayat.
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: kind, required: true, schema: {type: string, enum: [chapters, materials, assignments]}}
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: Akses ditolak atau data tidak valid}
+  /student/materials/{id}/progress:
+    put:
+      operationId: recordProgress
+      summary: Catat pembukaan atau penyelesaian.
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {complete: {type: boolean}}}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: Akses ditolak atau data tidak valid}
+  /assignments/{id}/submissions:
+    get:
+      operationId: listSubmissions
+      summary: Riwayat sendiri atau seluruh peserta bagi guru.
+      security: [{session: []}]
+      parameters:
+        - {in: query, name: page, schema: {type: integer, minimum: 1}}
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Versi terbaru dahulu. pending memuat nama siswa aktif yang belum mengirim untuk guru.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pending: {type: array, items: {type: string}}
+                  more: {type: boolean}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: integer}
+                        version: {type: integer}
+                        student_id: {type: integer}
+                        name: {type: string}
+                        late: {type: boolean}
+                        submitted_at: {type: string}
+                        text: {type: [string, 'null']}
+                        link: {type: [string, 'null']}
+                        file: {$ref: '#/components/schemas/LearningFile'}
+        default: {description: Akses ditolak atau data tidak valid}
+  /student/assignments/{id}/submissions:
+    post:
+      operationId: submitWork
+      summary: Kirim versi baru dengan request_key unik per siswa dan tugas.
+      security: [{session: [], csrf: []}]
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/Work'}
+      responses:
+        '204': {description: Berhasil}
+        default: {description: Akses ditolak atau data tidak valid}
+  /learning/files/{id}:
+    get:
+      operationId: readLearningFile
+      summary: Unduh privat atau preview dengan preview=1.
+      security: [{session: []}]
+      parameters:
+        - {in: query, name: preview, schema: {type: integer, enum: [0, 1]}}
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Berhasil}
+        default: {description: Akses ditolak atau data tidak valid}
+  /sanctum/csrf-cookie:
+    servers: [{url: /}]
+    get:
+      operationId: getCsrfCookie
+      security: []
+      responses:
+        '204':
+          description: Menetapkan cookie XSRF-TOKEN. Dekode nilai cookie dan kirim sebagai header X-XSRF-TOKEN pada permintaan mutasi.
+  /login:
+    post:
+      operationId: login
+      security: [{csrf: []}]
+      requestBody: {$ref: '#/components/requestBodies/Login'}
+      responses:
+        '200': {$ref: '#/components/responses/Profile'}
+        '401': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+  /logout:
+    post:
+      operationId: logout
+      security: [{session: [], csrf: []}]
+      responses:
+        '204': {description: Sesi dibatalkan.}
+        '401': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+  /forgot-password:
+    post:
+      operationId: forgotPassword
+      security: [{csrf: []}]
+      requestBody: {$ref: '#/components/requestBodies/Email'}
+      responses:
+        '202': {description: Permintaan diterima dengan respons yang sama untuk semua alamat.}
+        '419': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /reset-password:
+    post:
+      operationId: resetPassword
+      security: [{csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/PasswordConfirmation'}
+                - type: object
+                  required: [email, token]
+                  properties:
+                    email: {type: string, format: email}
+                    token: {type: string, maxLength: 255}
+      responses:
+        '204': {description: Password diubah dan token serta sesi lama dibatalkan.}
+        '419': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+  /me:
+    get:
+      operationId: getProfile
+      security: [{session: []}]
+      responses:
+        '200': {$ref: '#/components/responses/Profile'}
+        '401': {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: updateProfile
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: {$ref: '#/components/schemas/Name'}
+                bio: {$ref: '#/components/schemas/Bio'}
+      responses:
+        '200': {$ref: '#/components/responses/Profile'}
+        '401': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+  /me/password:
+    patch:
+      operationId: changePassword
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/PasswordConfirmation'}
+                - type: object
+                  required: [current_password]
+                  properties:
+                    current_password: {type: string}
+      responses:
+        '204': {description: 'Password diperbarui, sesi ini diregenerasi dan sesi sebelumnya dicabut.'}
+        '401': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+  /me/avatar:
+    get:
+      operationId: getOwnAvatar
+      security: [{session: []}]
+      responses:
+        '200':
+          description: Foto profil pemilik sesi.
+          content:
+            image/jpeg: {schema: {type: string, format: binary}}
+            image/png: {schema: {type: string, format: binary}}
+            image/webp: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: uploadOwnAvatar
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar: {type: string, format: binary, description: JPEG, PNG atau WebP hingga 2 MiB.}
+      responses:
+        '200': {$ref: '#/components/responses/Profile'}
+        '401': {$ref: '#/components/responses/Error'}
+        '413': {description: Permintaan melebihi batas unggahan proxy atau aplikasi.}
+        '419': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteOwnAvatar
+      security: [{session: [], csrf: []}]
+      responses:
+        '204': {description: Foto profil dihapus.}
+        '401': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+  /admin/students:
+    get:
+      operationId: listStudents
+      description: Khusus admin. Akun yang diarsipkan dikecualikan.
+      security: [{session: []}]
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 100}}
+        - {name: active, in: query, schema: {type: string, enum: ['0', '1']}}
+        - {name: class_id, in: query, schema: {type: integer, minimum: 1}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Daftar siswa dengan 15 item per halaman.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Student'}}
+                  meta:
+                    type: object
+                    required: [current_page, last_page, total]
+                    properties:
+                      current_page: {type: integer}
+                      last_page: {type: integer}
+                      total: {type: integer}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createStudent
+      description: Khusus admin. Akun aktif dibuat dan tautan pengaturan password dikirim melalui antrean email.
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/StudentInput'}
+                - {type: object, required: [name, email]}
+              not: {required: [active]}
+      responses:
+        '201':
+          description: Akun dibuat dan status penjadwalan email dikembalikan.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, invitation_queued]
+                properties:
+                  data: {$ref: '#/components/schemas/StudentDetail'}
+                  invitation_queued: {type: boolean}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+  /admin/students/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      operationId: getStudent
+      description: Khusus admin. Memuat hingga 50 perubahan akun terbaru.
+      security: [{session: []}]
+      responses:
+        '200': {$ref: '#/components/responses/StudentDetail'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: updateStudent
+      description: Khusus admin. Akun nonaktif tetap ada pada daftar dan riwayat.
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StudentInput'}
+      responses:
+        '200': {$ref: '#/components/responses/StudentDetail'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: archiveStudent
+      description: Khusus admin. Mengarsipkan siswa dan mencabut sesi serta token reset dengan tetap menyimpan histori.
+      security: [{session: [], csrf: []}]
+      responses:
+        '204': {description: Siswa diarsipkan.}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+  /admin/students/{id}/password-reset:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    post:
+      operationId: requestStudentPasswordReset
+      description: Khusus admin. Mengantrekan email reset untuk siswa aktif.
+      security: [{session: [], csrf: []}]
+      responses:
+        '202': {description: 'Permintaan pengiriman diterima, dengan pembatasan pengiriman ulang pada broker.'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /admin/classes:
+    get:
+      operationId: listClasses
+      description: Khusus admin.
+      security: [{session: []}]
+      responses:
+        '200':
+          description: Daftar kelas aktif secara administratif.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/ClassSummary'}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createClass
+      description: Khusus admin.
+      security: [{session: [], csrf: []}]
+      requestBody: {$ref: '#/components/requestBodies/Class'}
+      responses:
+        '201': {$ref: '#/components/responses/Class'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+  /admin/classes/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    patch:
+      operationId: updateClass
+      description: Khusus admin.
+      security: [{session: [], csrf: []}]
+      requestBody: {$ref: '#/components/requestBodies/Class'}
+      responses:
+        '200': {$ref: '#/components/responses/Class'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: archiveClass
+      description: Khusus admin. Kelas kosong dapat diarsipkan. Kelas dengan siswa yang belum diarsipkan menghasilkan 409.
+      security: [{session: [], csrf: []}]
+      responses:
+        '204': {description: Kelas diarsipkan.}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '419': {$ref: '#/components/responses/Error'}
+  /health:
+    get:
+      operationId: getHealth
+      summary: Periksa kesiapan layanan
+      description: Memeriksa koneksi Laravel ke PostgreSQL, Redis, dan layanan Go. Respons tidak disimpan dalam cache.
+      security: []
+      responses:
+        '200':
+          description: Seluruh dependensi siap.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ready
+                request_id: 56182c18-db87-4d46-8d36-33ec1bc2c460
+        '503':
+          description: Setidaknya satu dependensi tidak dapat dihubungi atau tidak siap.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unavailable'
+              example:
+                status: unavailable
+                message: Layanan sedang tidak tersedia.
+                code: DEPENDENCY_UNAVAILABLE
+                request_id: 56182c18-db87-4d46-8d36-33ec1bc2c460
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: nuzuledu-session}
+    csrf: {type: apiKey, in: header, name: X-XSRF-TOKEN}
+  parameters:
+    Id: {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+  requestBodies:
+    Email:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email]
+            properties:
+              email: {type: string, format: email, maxLength: 254}
+    Login:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, password]
+            properties:
+              email: {type: string, format: email, maxLength: 254}
+              password: {type: string}
+    Class:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: {type: string, minLength: 1, maxLength: 80}
+  responses:
+    Error:
+      description: Permintaan gagal.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+    Profile:
+      description: Profil pemilik sesi.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: {$ref: '#/components/schemas/Profile'}
+    StudentDetail:
+      description: Siswa dan riwayat akun terbaru.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: {$ref: '#/components/schemas/StudentDetail'}
+    Class:
+      description: Ringkasan kelas.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: {$ref: '#/components/schemas/ClassSummary'}
+  headers:
+    RequestId:
+      description: ID yang diterbitkan Laravel untuk korelasi log.
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    ReportInput:
+      type: object
+      required: [kind, format, request_key]
+      properties:
+        kind: {enum: [students, assignments, grades, attendance, materials, progress]}
+        format: {enum: [csv, xlsx]}
+        request_key: {type: string, format: uuid}
+        class_id: {type: integer}
+        student_id: {type: integer}
+        chapter_id: {type: integer}
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+    Progress:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        tasks: {type: integer}
+        submitted: {type: integer}
+        completed: {type: integer}
+        required: {type: integer}
+        present: {type: integer}
+        sessions: {type: integer}
+        timely: {type: integer}
+        graded: {type: integer}
+        last: {type: [string, 'null']}
+        metrics:
+          type: [object, 'null']
+          properties:
+            progress: {type: [number, 'null']}
+            submission: {type: [number, 'null']}
+            attendance: {type: [number, 'null']}
+            punctuality: {type: [number, 'null']}
+            average: {type: [number, 'null']}
+    AcademicPage:
+      type: object
+      required: [items, more]
+      properties:
+        items:
+          type: array
+          items:
+            anyOf:
+              - {$ref: '#/components/schemas/AcademicEntry'}
+              - {$ref: '#/components/schemas/AttendanceRecord'}
+              - {$ref: '#/components/schemas/AcademicEvent'}
+        more: {type: boolean}
+        summary: {type: object, additionalProperties: {type: integer}}
+    AcademicEntry:
+      type: object
+      required: [id, title, kind, status, version]
+      description: Waktu UTC dalam format YYYY-MM-DD HH:mm:ss. Daftar kelas hanya untuk guru.
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        body: {type: [string, 'null']}
+        kind: {enum: [attendance, announcements, schedules]}
+        version: {type: integer}
+        status: {enum: [draft, published, cancelled, scheduled, open, closed]}
+        class_ids: {type: array, items: {type: integer}}
+        start_at: {type: [string, 'null']}
+        end_at: {type: [string, 'null']}
+        cutoff_at: {type: [string, 'null']}
+        schedule_id: {type: [integer, 'null']}
+        publish_at: {type: [string, 'null']}
+        filename: {type: [string, 'null']}
+        mode: {type: [string, 'null']}
+        link: {type: [string, 'null']}
+        location: {type: [string, 'null']}
+        pinned: {type: boolean}
+        reminder: {type: boolean}
+        priority: {type: [string, 'null']}
+    AttendanceRecord:
+      type: object
+      required: [id, session_id, student_id, name]
+      properties:
+        id: {type: integer}
+        session_id: {type: integer}
+        student_id: {type: integer}
+        name: {type: string}
+        result: {enum: [hadir, terlambat, izin, sakit, alfa, null]}
+        checked_at: {type: [string, 'null']}
+        reason: {enum: [izin, sakit, null]}
+        decision: {enum: [pending, approved, rejected, null]}
+        note: {type: [string, 'null']}
+        review_note: {type: [string, 'null']}
+        filename: {type: [string, 'null']}
+    AcademicEvent:
+      type: object
+      required: [id, action, created_at]
+      properties:
+        id: {type: integer}
+        action: {type: string}
+        created_at: {type: string}
+        name: {type: [string, 'null']}
+        detail: {type: [object, array]}
+    AcademicInput:
+      type: object
+      required: [title]
+      properties:
+        id: {type: integer}
+        version: {type: integer, minimum: 1, description: Wajib ketika mengubah entri}
+        title: {type: string, maxLength: 180}
+        body: {type: string}
+        class_ids: {type: array, items: {type: integer}}
+        status: {enum: [draft, published, cancelled]}
+        start_at: {type: string, format: date-time}
+        end_at: {type: string, format: date-time}
+        cutoff_at: {type: string, format: date-time}
+        schedule_id: {type: integer}
+        mode: {enum: [online, offline]}
+        location: {type: string}
+        link: {type: string, format: uri}
+        publish_at: {type: string, format: date-time}
+        priority: {enum: [normal, important]}
+        pinned: {type: boolean}
+        file: {type: string, format: binary}
+        remove_file: {type: boolean}
+    Absence:
+      type: object
+      required: [reason, note]
+      properties:
+        reason: {enum: [izin, sakit]}
+        note: {type: string, maxLength: 1000}
+        file: {type: string, format: binary}
+    Review:
+      type: object
+      required: [action]
+      properties:
+        action: {enum: [approve, reject, correct]}
+        result: {enum: [hadir, terlambat, izin, sakit, alfa]}
+        note: {type: string, maxLength: 1000}
+    Grade:
+      type: object
+      properties:
+        id: {type: integer}
+        submission_id: {type: integer}
+        assignment_id: {type: integer}
+        student_id: {type: integer}
+        name: {type: string}
+        title: {type: string}
+        version: {type: integer}
+        score: {type: [number, 'null']}
+        max_score: {type: integer}
+        weight: {type: number, minimum: 0.01, maximum: 1000}
+        feedback: {type: [string, 'null']}
+        revision: {type: boolean}
+        revision_due_at: {type: [string, 'null']}
+        created_at: {type: string}
+        published_at: {type: [string, 'null']}
+        grader: {type: string, description: Hanya untuk guru}
+        publisher: {type: [string, 'null'], description: Hanya untuk guru}
+    LearningFile:
+      type: [object, 'null']
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        bytes: {type: integer}
+        mime: {type: string}
+    Work:
+      type: object
+      required: [request_key]
+      properties:
+        request_key: {type: string, format: uuid}
+        text: {type: string}
+        link: {type: string, format: uri}
+        file: {type: string, format: binary}
+    LearningInput:
+      type: object
+      required: [title, status, position]
+      properties:
+        weight: {type: number, minimum: 0.01, maximum: 1000, default: 1}
+        id: {type: integer}
+        title: {type: string}
+        status: {enum: [draft, published, hidden]}
+        position: {type: integer}
+        body: {type: string}
+        link: {type: string, format: uri}
+        chapter_id: {type: integer}
+        material_id: {type: integer}
+        class_ids: {type: array, items: {type: integer}}
+        publish_at: {type: string, format: date-time}
+        required: {type: boolean}
+        due_at: {type: string, format: date-time}
+        max_score: {type: integer}
+        late: {type: boolean}
+        resubmit: {type: boolean}
+        extensions: {type: string}
+        max_mb: {type: integer}
+        remove_file: {type: boolean}
+        file: {type: string, format: binary}
+    ApiError:
+      type: object
+      required: [message, code, request_id]
+      properties:
+        message: {type: string}
+        code: {type: string}
+        request_id: {type: string, format: uuid}
+        errors:
+          type: object
+          additionalProperties: {type: array, items: {type: string}}
+    Name: {type: string, minLength: 1, maxLength: 120}
+    Bio: {type: [string, 'null'], maxLength: 500}
+    PasswordConfirmation:
+      type: object
+      required: [password, password_confirmation]
+      properties:
+        password: {type: string, minLength: 12, description: Maksimal 72 byte UTF-8.}
+        password_confirmation: {type: string}
+    Profile:
+      type: object
+      required: [id, name, email, role, bio, avatar_url, student_number, classes, theme, reduced_motion]
+      properties:
+        id: {type: integer}
+        name: {$ref: '#/components/schemas/Name'}
+        email: {type: string, format: email}
+        role: {type: string, enum: [admin, student]}
+        bio: {$ref: '#/components/schemas/Bio'}
+        avatar_url: {type: [string, 'null']}
+        theme: {enum: [light, dark]}
+        reduced_motion: {type: boolean}
+        student_number: {type: [string, 'null']}
+        classes: {type: array, items: {$ref: '#/components/schemas/ClassSummary'}}
+    Student:
+      type: object
+      required: [id, name, email, student_number, bio, active, classes]
+      properties:
+        id: {type: integer}
+        name: {$ref: '#/components/schemas/Name'}
+        email: {type: string, format: email}
+        student_number: {type: [string, 'null']}
+        bio: {$ref: '#/components/schemas/Bio'}
+        active: {type: boolean}
+        classes: {type: array, items: {$ref: '#/components/schemas/ClassSummary'}}
+    StudentInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {$ref: '#/components/schemas/Name'}
+        email: {type: string, format: email, maxLength: 254}
+        student_number: {type: [string, 'null'], maxLength: 40}
+        bio: {$ref: '#/components/schemas/Bio'}
+        active: {type: boolean}
+        class_ids:
+          type: array
+          uniqueItems: true
+          maxItems: 20
+          items: {type: integer, minimum: 1}
+    StudentDetail:
+      allOf:
+        - {$ref: '#/components/schemas/Student'}
+        - type: object
+          required: [history]
+          properties:
+            history:
+              type: array
+              items:
+                type: object
+                required: [action, at, actor_name]
+                properties:
+                  action: {type: string}
+                  at: {type: string, format: date-time}
+                  actor_name: {type: [string, 'null']}
+    ClassSummary:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        students_count: {type: integer}
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, request_id]
+      properties:
+        status:
+          const: ready
+        request_id:
+          type: string
+          format: uuid
+    Unavailable:
+      type: object
+      additionalProperties: false
+      required: [status, message, code, request_id]
+      properties:
+        status:
+          const: unavailable
+        message:
+          type: string
+        code:
+          const: DEPENDENCY_UNAVAILABLE
+        request_id:
+          type: string
+          format: uuid

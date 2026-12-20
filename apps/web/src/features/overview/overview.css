@@ -1,0 +1,16 @@
+.overview { margin:1.25rem 0; }
+.overview-grid,.overview-cards,.calendar { display:grid; gap:1rem; align-items:start; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.overview-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); align-items:stretch; }
+.overview-cards a { text-decoration:none; font-weight:600; }
+.overview-cards strong { display:block; color:var(--text); font:700 1.6rem var(--font-heading); margin-top:.5rem; }
+.overview-row { display:grid; gap:.25rem; padding:.625rem 0; border-bottom:1px solid var(--border); text-decoration:none; overflow-wrap:anywhere; flex:1 1 12rem; }
+.overview-row:hover { text-decoration:underline; }
+.overview-row small { color:var(--muted); }
+.metric-bars { display:grid; gap:.75rem; }
+.metric-bars label { display:grid; grid-template-columns:1fr auto; }
+.metric-bars progress { grid-column:1/-1; accent-color:var(--primary); width:100%; }
+.calendar { grid-template-columns:repeat(7,minmax(0,1fr)); gap:.375rem; align-items:stretch; }
+.calendar.day { grid-template-columns:1fr; }
+.calendar section { padding:.625rem; min-height:6rem; overflow-wrap:anywhere; font-size:.875rem; }
+@media(max-width:1150px){.calendar { grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); }.calendar section {grid-column:auto!important;}}
+@media(max-width:720px){.overview-grid {grid-template-columns:1fr;}.calendar section:not(:has(a)){display:none;}}

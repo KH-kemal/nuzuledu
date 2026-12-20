@@ -1,0 +1,16 @@
+.academic-sidebar { overflow-y:auto; }
+.operations .operations-icon, .operations-empty { display:grid; place-items:center; color:var(--primary-hover); }
+.operations .operations-icon { width:44px; height:44px; background:var(--light-purple); border-radius:12px; }
+.operations-empty { padding-block:3rem; gap:1rem; }
+.operations summary { cursor:pointer; font-weight:600; padding-block:.625rem; color:var(--primary-hover); }
+.operations .lesson-row h2 { flex:1 1 12rem; min-width:0; }
+.operations fieldset { border:1px solid var(--border); border-radius:8px; }
+.operations .lesson-note { padding:1rem; }
+.operations small { display:inline-flex; align-items:center; gap:.3rem; }
+.operations details { min-width:0; }
+.operations article { scroll-margin-top:5rem; }
+@media(max-width:480px) {
+  .operations header h1 { flex-basis:100%; }
+  .operations .lesson-row h2 { flex-basis:9rem; }
+  .operations .lesson-note { padding:.75rem; }
+}

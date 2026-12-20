@@ -1,0 +1,138 @@
+x-api: &api-runtime
+  image: ${COMPOSE_PROJECT_NAME:-nuzuledu}-api
+  pull_policy: never
+  environment:
+    APP_NAME: NuzulEdu
+    APP_ENV: local
+    APP_DEBUG: 'false'
+    APP_KEY: ${APP_KEY:?generate the local APP_KEY}
+    APP_URL: http://localhost:${APP_PORT:-8080}
+    APP_LOCALE: id
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    LOG_STDERR_FORMATTER: Monolog\Formatter\JsonFormatter
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_DATABASE: nuzuledu
+    DB_USERNAME: nuzuledu
+    DB_PASSWORD: ${DB_PASSWORD:?generate the local DB_PASSWORD}
+    REDIS_CLIENT: predis
+    REDIS_HOST: redis
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?generate the local REDIS_PASSWORD}
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    SESSION_DRIVER: redis
+    SESSION_SECURE_COOKIE: 'false'
+    MAIL_MAILER: smtp
+    MAIL_HOST: ${MAIL_HOST:-mailpit}
+    MAIL_PORT: ${MAIL_PORT:-1025}
+    MAIL_SCHEME: ${MAIL_SCHEME:-smtp}
+    MAIL_USERNAME: ${MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@nuzuledu.test}
+    WORKER_URL: http://worker:8080
+    REPORT_RETENTION_HOURS: ${REPORT_RETENTION_HOURS:-24}
+    DEADLINE_REMINDER_MINUTES: ${DEADLINE_REMINDER_MINUTES:-1440}
+    SCHEDULE_REMINDER_MINUTES: ${SCHEDULE_REMINDER_MINUTES:-30}
+    WORKER_TOKEN: ${WORKER_TOKEN:?generate the local WORKER_TOKEN}
+  volumes:
+    - private_files:/app/storage/app/private
+    - exports:/app/storage/app/exports
+  networks: [backend]
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *api-runtime
+    build: ./services/api
+    healthcheck:
+      test: ['CMD', 'php', '-r', 'exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  queue:
+    <<: *api-runtime
+    command: ['php', 'artisan', 'queue:work', '--sleep=1', '--tries=3', '--timeout=60']
+    stop_signal: SIGTERM
+    stop_grace_period: 70s
+    healthcheck:
+      test: ['CMD-SHELL', 'grep -aq "queue:work" /proc/1/cmdline']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  scheduler:
+    <<: *api-runtime
+    command: ['php', 'artisan', 'schedule:work']
+    stop_signal: SIGTERM
+    stop_grace_period: 10s
+    healthcheck:
+      test: ['CMD-SHELL', 'grep -aq "schedule:work" /proc/1/cmdline']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  worker:
+    build: ./services/worker
+    environment:
+      WORKER_TOKEN: ${WORKER_TOKEN:?generate the local WORKER_TOKEN}
+    networks: [backend]
+    restart: unless-stopped
+    stop_grace_period: 8s
+    healthcheck:
+      test: ['CMD', '/worker', 'healthcheck']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  postgres:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: nuzuledu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?generate the local POSTGRES_PASSWORD}
+      DB_PASSWORD: ${DB_PASSWORD:?generate the local DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/scripts/postgres-init.sql:/docker-entrypoint-initdb.d/10-nuzuledu.sql:ro
+    networks: [backend]
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'PGPASSWORD="$$DB_PASSWORD" psql -h 127.0.0.1 -U nuzuledu -d nuzuledu -Atqc "SELECT 1"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7.4.7-alpine
+    entrypoint: ['/bin/sh', '-ec']
+    command:
+      - |
+        printf 'requirepass %s\nappendonly yes\n' "$$REDIS_PASSWORD" > /tmp/nuzuledu-redis.conf
+        exec docker-entrypoint.sh redis-server /tmp/nuzuledu-redis.conf
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?generate the local REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    networks: [backend]
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+networks:
+  backend:
+    internal: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  private_files:
+  exports:

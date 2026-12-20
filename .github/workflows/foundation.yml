@@ -1,0 +1,61 @@
+name: Foundation
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  foundation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: apps/web/.nvmrc
+
+      - name: Check UI and API contract
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+          npm run lint:api
+          npx playwright install --with-deps chromium
+
+      - name: Check Go
+        run: |
+          docker build --target build --tag nuzuledu-go-check services/worker
+          docker run --rm nuzuledu-go-check sh -ec '
+            test -z "$(gofmt -l cmd)"
+            go vet ./...
+            go test ./...
+          '
+
+      - name: Verify Compose and Laravel
+        run: |
+          php infrastructure/scripts/init-env.php test
+          compose=(docker compose --env-file .env.test -p nuzuledu-m0-test -f compose.yaml -f compose.dev.yaml)
+          "${compose[@]}" config --quiet
+          "${compose[@]}" up --build --wait --wait-timeout 180
+          "${compose[@]}" exec -T api composer validate --strict
+          "${compose[@]}" exec -T api composer lint
+          "${compose[@]}" exec -T api composer test
+          "${compose[@]}" exec -T api php artisan migrate --force
+          "${compose[@]}" exec -T api php tests/Smoke/queue.php
+          "${compose[@]}" exec -T scheduler php artisan schedule:list
+
+      - name: Test the browser against Compose
+        working-directory: apps/web
+        run: npm run test:e2e
+
+      - name: Show service logs on failure
+        if: failure() && hashFiles('.env.test') != ''
+        run: docker compose --env-file .env.test -p nuzuledu-m0-test -f compose.yaml -f compose.dev.yaml logs --tail 50

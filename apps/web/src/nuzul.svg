@@ -1,0 +1,13 @@
+<svg viewBox="0 0 200 148" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="loop" x2=".7" y2="1"><stop stop-color="#51209a"/><stop offset=".5" stop-color="#8b3ce7"/><stop offset="1" stop-color="#ce55e9"/></linearGradient>
+<linearGradient id="page" x2=".85" y2="1"><stop stop-color="#dd65e7"/><stop offset="1" stop-color="#7535e7"/></linearGradient>
+<linearGradient id="band" x2="1" y2=".35"><stop stop-color="#8288ff"/><stop offset=".58" stop-color="#8540e9"/><stop offset="1" stop-color="#7169f3"/></linearGradient>
+</defs>
+<path d="M5 59C5 11 52 0 85 24L133 60Q118 67 114 80L68 45C48 30 31 36 31 61V97C31 121 51 121 75 102L96 118C39 166 5 134 5 99Z" fill="url(#loop)"/>
+<path d="M5 59C5 13 49-4 84 22L133 60Q118 67 114 80L68 45Q10 5 5 59" fill="url(#page)"/>
+<path d="M31 95Q31 132 75 102L96 118Q36 168 31 95" fill="#5323a3"/>
+<path d="M110 39Q133 10 164 7V72Q136 76 119 97M165 20L179 18V85Q145 84 126 103M180 30H193V99Q155 93 132 109" fill="none" stroke="url(#page)" stroke-width="6.6"/>
+<path d="M132 110Q168 128 170 98L196 100Q185 138 132 110" fill="#5134aa"/>
+<path d="M58 81L76 65L137 111Q175 139 196 100C189 145 149 154 116 127Z" fill="url(#band)"/>
+</svg>
