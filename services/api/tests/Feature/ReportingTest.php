@@ -107,5 +107,6 @@ class ReportingTest extends TestCase
         foreach (['materials', 'grades', 'attendance'] as $kind) {
             $this->assertCount(1, $source->rows($kind, []));
         }
+        $this->assertSame(['Nama', 'Nomor siswa', 'Materi tersedia', 'Terbit WIB'], $source->rows('materials', [])[0]);
     }
 }

@@ -13,11 +13,11 @@ class ReportData
 
     private const COLUMNS = [
         'students' => ['Nama', 'Email', 'Nomor siswa', 'Kelas', 'Status', 'Dibuat WIB'],
-        'materials' => ['Nama', 'Nomor siswa', 'Materi', 'Kategori', 'Selesai WIB'],
+        'materials' => ['Nama', 'Nomor siswa', 'Materi tersedia', 'Terbit WIB'],
         'assignments' => ['Nama', 'Nomor siswa', 'Tugas', 'Tenggat WIB', 'Versi', 'Kirim WIB', 'Ketepatan pertama'],
         'grades' => ['Nama', 'Nomor siswa', 'Tugas', 'Versi', 'Skor', 'Maksimum', 'Bobot', 'Terbit WIB'],
         'attendance' => ['Nama', 'Nomor siswa', 'Sesi', 'Mulai WIB', 'Hasil', 'Presensi WIB'],
-        'progress' => ['Nama', 'Nomor siswa', 'Materi selesai', 'Materi wajib', 'Tugas dikirim', 'Total tugas', 'Tepat waktu', 'Hadir', 'Sesi final', 'Progres %', 'Pengumpulan %', 'Tepat waktu %', 'Kehadiran %', 'Rata-rata', 'Tugas dinilai'],
+        'progress' => ['Nama', 'Nomor siswa', 'Tugas dikirim', 'Total tugas', 'Tepat waktu', 'Hadir', 'Sesi final', 'Pengumpulan %', 'Tepat waktu %', 'Kehadiran %', 'Rata-rata', 'Tugas dinilai'],
     ];
 
     private function dates($q, string $field, array $f)
@@ -54,7 +54,7 @@ class ReportData
                 $samples = $batch->map(fn ($u) => $progress->sample($u, $chapter))->all();
                 foreach ($progress->calculate($samples) as $i => $s) {
                     $m = $s['metrics'] ?? throw new \RuntimeException('Statistik belum tersedia');
-                    $out[] = [$s['name'], $batch[$i]->student_number, $s['completed'], $s['required'], $s['submitted'], $s['tasks'], $s['timely'], $s['present'], $s['sessions'], $m['progress'], $m['submission'], $m['punctuality'], $m['attendance'], $m['average'], $s['graded']];
+                    $out[] = [$s['name'], $batch[$i]->student_number, $s['submitted'], $s['tasks'], $s['timely'], $s['present'], $s['sessions'], $m['submission'], $m['punctuality'], $m['attendance'], $m['average'], $s['graded']];
                 }
 
                 continue;
@@ -76,9 +76,8 @@ class ReportData
                 }
                 $materials = $this->visible($u, 'materials')->when($chapter, fn ($q) => $q->where('chapter_id', $chapter));
                 if ($kind === 'materials') {
-                    $done = DB::table('material_progress')->where('student_id', $u->id)->pluck('completed_at', 'material_id');
                     foreach ($this->dates($materials, 'publish_at', $f)->orderBy('id')->get() as $m) {
-                        $out[] = [...$base, $m->title, $m->required ? 'Wajib' : 'Tambahan', $this->wib($done[$m->id] ?? null)];
+                        $out[] = [...$base, $m->title, $this->wib($m->publish_at)];
                     }
 
                     continue;

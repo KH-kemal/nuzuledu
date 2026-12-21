@@ -7,10 +7,10 @@ import type { Profile, ClassSummary, Resource } from '../identity/types'
 import { display, wib } from '../academic/model'
 import './overview.css'
 
-type Metric = 'progress' | 'submission' | 'punctuality' | 'attendance' | 'average'
-const metrics: Record<Metric,string> = {progress:'Materi wajib',submission:'Pengumpulan',punctuality:'Tepat waktu',attendance:'Kehadiran',average:'Rata-rata'}
+type Metric = 'submission' | 'punctuality' | 'attendance' | 'average'
+const metrics: Record<Metric,string> = {submission:'Pengumpulan',punctuality:'Tepat waktu',attendance:'Kehadiran',average:'Rata-rata'}
 type Stats = {
-  id:number; name:string; completed:number; required:number; submitted:number; tasks:number
+  id:number; name:string; submitted:number; tasks:number
   timely:number; sessions:number; present:number; graded:number; last:string|null
   metrics:Record<Metric,number|null>|null
 }
@@ -58,7 +58,7 @@ export function DashboardSummary() {
     ['Siswa aktif',d.active+' / '+d.students,'students'],['Materi terbit',String(d.materials),'materials'],
     ['Tugas terbit',String(d.tasks),'assignments'],['Belum diperiksa',String(d.ungraded),'assignments'],
   ] : [
-    ['Materi wajib selesai',d.stats.completed+' / '+d.stats.required,'materials'],
+    ['Materi tersedia',String(d.materials),'materials'],
     ['Tugas tersisa',String(d.tasks-d.stats.submitted),'assignments'],
     ['Rata-rata',String(d.stats.metrics?.average??'—'),'grades'],['Kehadiran',d.stats.present+' / '+d.stats.sessions,'attendance'],
   ]
@@ -82,7 +82,7 @@ export function DashboardSummary() {
       const [count,total]=value.split(' / ')
       return <Link key={path+title} className="identity-card" to={base+path}>
         <Icon size={44} aria-hidden="true"/><div>{title}<strong>{count}{total && <span> / {total}</span>}</strong>
-        <small>{(admin?['Siswa terdaftar','Total materi','Total tugas','Menunggu koreksi']:['Total wajib','Belum dikumpulkan','Nilai terbit','Total pertemuan'])[i]}</small></div></Link>
+        <small>{(admin?['Siswa terdaftar','Total materi','Total tugas','Menunggu koreksi']:['Bahan pembelajaran','Belum dikumpulkan','Nilai terbit','Total pertemuan'])[i]}</small></div></Link>
     })}</div>
     {d.resume && <Link className="button" to={base+'materials?task='+d.resume.id}>Lanjutkan · {d.resume.title}</Link>}
     <div className="overview-grid">
@@ -97,7 +97,7 @@ export function DashboardSummary() {
       </section>
       {list(admin?'Tenggat tugas':'Belum dikumpulkan',d.deadlines,'assignments')}
       {list(admin?'Jadwal terdekat & kelas':'Jadwal terdekat',d.upcoming,'schedules')}
-      {list(admin?'Materi terbaru':'Belum selesai',d.lessons,'materials')}
+      {list('Materi terbaru',d.lessons,'materials')}
 
       {admin ? list('Pengumpulan terbaru',d.recent,'assignments') :
         <section className="identity-card form-stack"><h2>Nilai terbaru</h2>
@@ -119,10 +119,10 @@ export function Monitoring() {
   const admin=role==='admin'
   const [filters,set]=useState('')
   const [page,move]=useState(1)
-  const {data,reload}=useResource<{items:Stats[];more:boolean;chapters:Item[]}>('/monitoring?page='+page+filters)
+  const {data,reload}=useResource<{items:Stats[];more:boolean}>('/monitoring?page='+page+filters)
   const groups=useResource<Resource<ClassSummary[]>>(admin?'/admin/classes':'/me')
   return <div className="learning form-stack"><h1>{admin?'Monitoring':'Progres saya'}</h1>
-    <form className="form-stack identity-card" onSubmit={e=>{
+    {admin && <form className="form-stack identity-card" onSubmit={e=>{
       e.preventDefault()
       const params=new URLSearchParams()
       new FormData(e.currentTarget).forEach((v,k)=>{if(v)params.set(k,String(v))})
@@ -133,16 +133,13 @@ export function Monitoring() {
           <label>Kelas<select name="class_id"><option value="">Semua kelas</option>
             {groups.data.status==='ready' && groups.data.value.data.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
           </select></label></>}
-        <label>Bab<select name="chapter_id"><option value="">Semua bab</option>
-          {data.status==='ready' && data.value.chapters.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}
-        </select></label>
       </div><button className="button">Terapkan filter</button>
-    </form>
+    </form>}
     {data.status!=='ready'?<Loading data={data} reload={reload}/>:<>
       {!data.value.items.length && <p>Tidak ada siswa yang sesuai.</p>}
       {data.value.items.map(row=><article key={row.id} className="identity-card form-stack">
         <h2>{row.name}</h2>
-        <p>Materi wajib {row.completed}/{row.required} · Tugas {row.submitted}/{row.tasks} · Dinilai {row.graded}/{row.tasks} · Hadir {row.present}/{row.sessions}</p>
+        <p>Tugas {row.submitted}/{row.tasks} · Dinilai {row.graded}/{row.tasks} · Hadir {row.present}/{row.sessions}</p>
         <Bars row={row}/>
         {!row.metrics && <button onClick={reload}>Coba lagi</button>}
         <small>Aktivitas terakhir · {row.last?display(row.last):'—'}</small>

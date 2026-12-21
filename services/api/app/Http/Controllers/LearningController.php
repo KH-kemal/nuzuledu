@@ -38,20 +38,19 @@ class LearningController
         $ids = $page->pluck('id');
         $files = $this->files()->whereNull('submission_id')->whereIn('item_id', $ids)->get()->keyBy('item_id');
         $targets = $u->isAdmin() ? DB::table('learning_targets')->whereIn('item_id', $ids)->get()->groupBy('item_id') : collect();
-        $progress = DB::table('material_progress')->whereIn('material_id', $ids)->when(! $u->isAdmin(), fn ($b) => $b->where('student_id', $u->id))->get()->groupBy('material_id');
+        $opened = $u->isAdmin() ? collect() : DB::table('material_progress')->whereIn('material_id', $ids)->where('student_id', $u->id)->pluck('last_opened_at', 'material_id');
         foreach ($page as $row) {
             $row->file = $files->get($row->id);
             $row->weight = (float) $row->weight;
             $row->class_ids = $targets->get($row->id, collect())->pluck('class_id');
-            $records = $progress->get($row->id, collect());
-            $row->completed = $records->whereNotNull('completed_at')->count();
-            $row->opened = $u->isAdmin() ? null : $records->first()?->last_opened_at;
-            foreach (['required', 'late', 'resubmit'] as $key) {
+            $row->opened = $opened->get($row->id);
+            unset($row->required);
+            foreach (['late', 'resubmit'] as $key) {
                 $row->$key = (bool) $row->$key;
             }
         }
 
-        return ['items' => $page->items(), 'more' => $page->hasMorePages(), 'classes' => $u->isAdmin() && $r->kind === 'chapters' ? StudyClass::orderBy('name')->get(['id', 'name']) : []];
+        return ['items' => $page->items(), 'more' => $page->hasMorePages(), 'classes' => $u->isAdmin() ? StudyClass::orderBy('name')->get(['id', 'name']) : []];
     }
 
     public function save(Request $r, string $kind)
@@ -59,10 +58,7 @@ class LearningController
         abort_unless(in_array($kind, ['chapters', 'materials', 'assignments']), 404);
         $rules = ['id' => 'nullable|integer|min:1', 'title' => 'required|string|max:180', 'body' => 'nullable|string|max:50000', 'link' => 'nullable|url:http,https|max:2048', 'status' => 'required|in:draft,hidden,published', 'position' => 'required|integer|between:1,100000', 'publish_at' => 'nullable|date', 'class_ids' => 'array|max:200', 'class_ids.*' => ['integer', 'distinct', Rule::exists('classes', 'id')->whereNull('deleted_at')]];
         if ($kind !== 'chapters') {
-            $rules['chapter_id'] = [($kind === 'materials' ? 'required' : 'nullable'), 'integer', Rule::exists('learning_items', 'id')->where('kind', 'chapters')->whereNull('deleted_at')];
-        }
-        if ($kind === 'materials') {
-            $rules['required'] = 'required|boolean';
+            $rules['chapter_id'] = ['nullable', 'integer', Rule::exists('learning_items', 'id')->where('kind', 'chapters')->whereNull('deleted_at')];
         }
         if ($kind === 'assignments') {
             $rules['weight'] = 'sometimes|numeric|decimal:0,2|between:0.01,1000';
@@ -113,13 +109,7 @@ class LearningController
         $r->validate(['complete' => 'boolean']);
         $this->item($r, 'materials', $id);
         $row = ['material_id' => $id, 'student_id' => $r->user()->id, 'last_opened_at' => now()->format('Y-m-d H:i:s.u')];
-        if ($r->boolean('complete')) {
-            $row['completed_at'] = now();
-        }
         DB::table('material_progress')->upsert([$row], ['material_id', 'student_id'], ['last_opened_at']);
-        if (isset($row['completed_at'])) {
-            DB::table('material_progress')->where(['student_id' => $row['student_id'], 'material_id' => $id])->whereNull('completed_at')->update(['completed_at' => now()]);
-        }
 
         return response()->noContent();
     }

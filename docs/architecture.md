@@ -61,13 +61,13 @@ Nginx menerbitkan satu port aplikasi melalui loopback. Jaringan `edge` menghubun
 
 ## Modul pembelajaran M2
 
-learning_items menyatukan publikasi bab, materi dan tugas melalui kind. FK chapter_id dan material_id menunjuk induk. Akses siswa merupakan irisan publikasi dan target learning_targets seluruh induk. Arsip mempertahankan FK. material_progress unik per materi dan siswa. submissions unik per tugas, siswa dan versi serta per kunci retry. Penguncian baris tugas menyerialkan kiriman. learning_files menghubungkan berkas privat dengan konten atau versi. Waktu UTC, input UI WIB.
+learning_items menyatukan publikasi bab, materi dan tugas melalui kind. FK chapter_id dan material_id menunjuk induk. Akses siswa merupakan irisan publikasi dan target learning_targets seluruh induk. Arsip mempertahankan FK. material_progress unik per materi dan siswa, mencatat waktu buka terakhir untuk melanjutkan bacaan pribadi. Kolom penyelesaian lama dipertahankan sebagai histori tanpa digunakan untuk metrik. submissions unik per tugas, siswa dan versi serta per kunci retry. Penguncian baris tugas menyerialkan kiriman. learning_files menghubungkan berkas privat dengan konten atau versi. Waktu UTC, input UI WIB.
 
 ## Integrasi M5
 
 AcademicScope menyatukan kebijakan baca Laravel untuk materi, tugas dan kegiatan. Dashboard, monitoring, kalender dan notifikasi menghitung ulang cakupan menggunakan akun dari sesi. Filter student_id hanya diterapkan untuk guru. Kalender membaca interval tanggal WIB maksimal 42 hari dan tidak menggandakan sumber agenda.
 
-Progress menyiapkan jumlah materi wajib, kiriman pertama, ketepatan, sesi final dan skor terbit terbaru untuk setiap siswa. Laravel meneruskan angka tanpa nama atau ID ke POST /internal/metrics di jaringan privat. Go memeriksa bearer token, meneruskan ID permintaan dan menghitung persentase serta rata-rata. Jika tidak ada penyebut, metrik bernilai null. Laravel membatasi waktu koneksi dan respons. Kegagalan Go mengosongkan metrik turunan tanpa menutup akses konten. Monitoring menggunakan sepuluh siswa per halaman.
+Progress menyiapkan jumlah tugas, kiriman pertama, ketepatan, sesi final dan skor terbit terbaru untuk setiap siswa. Laravel meneruskan angka tanpa nama atau ID ke POST /internal/metrics di jaringan privat. Go memeriksa bearer token, meneruskan ID permintaan dan menghitung persentase serta rata-rata. Jika tidak ada penyebut, metrik bernilai null. Laravel membatasi waktu koneksi dan respons. Kegagalan Go mengosongkan metrik turunan tanpa menutup akses konten. Monitoring menggunakan sepuluh siswa per halaman.
 
 Notifikasi dalam aplikasi dibentuk dari sumber yang masih dapat diakses. Kunci stabil menggabungkan kategori, jenis, ID dan versi peristiwa. notice_reads memiliki kunci gabungan akun dan peristiwa. Pembacaan ulang tidak membuat notifikasi baru. Preferensi muted_notices hanya berlaku untuk akun sendiri. Riwayat pembatalan berasal dari academic_notifications. Pengingat dihitung ketika aplikasi mengambil daftar. Tidak ada pengiriman email akademik. Daftar tidak menyimpan salinan isi privat setelah akses dicabut.
 

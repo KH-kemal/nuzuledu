@@ -434,7 +434,6 @@ paths:
                         id: {type: integer}
                         kind: {enum: [chapters, materials, assignments]}
                         title: {type: string}
-                        completed: {type: integer}
                         opened: {type: [string, 'null']}
                         file: {$ref: '#/components/schemas/LearningFile'}
         default: {description: Akses ditolak atau data tidak valid}
@@ -467,7 +466,7 @@ paths:
   /student/materials/{id}/progress:
     put:
       operationId: recordProgress
-      summary: Catat pembukaan atau penyelesaian.
+      summary: Catat pembukaan terakhir untuk melanjutkan bacaan pribadi.
       security: [{session: [], csrf: []}]
       parameters:
         - {in: path, name: id, required: true, schema: {type: integer}}
@@ -475,7 +474,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {type: object, properties: {complete: {type: boolean}}}
+            schema: {type: object, properties: {complete: {type: boolean, deprecated: true, description: Diabaikan. Materi tidak membutuhkan penyelesaian.}}}
       responses:
         '204': {description: Berhasil}
         default: {description: Akses ditolak atau data tidak valid}
@@ -972,8 +971,6 @@ components:
         name: {type: string}
         tasks: {type: integer}
         submitted: {type: integer}
-        completed: {type: integer}
-        required: {type: integer}
         present: {type: integer}
         sessions: {type: integer}
         timely: {type: integer}
@@ -982,7 +979,6 @@ components:
         metrics:
           type: [object, 'null']
           properties:
-            progress: {type: [number, 'null']}
             submission: {type: [number, 'null']}
             attendance: {type: [number, 'null']}
             punctuality: {type: [number, 'null']}
@@ -1130,11 +1126,10 @@ components:
         position: {type: integer}
         body: {type: string}
         link: {type: string, format: uri}
-        chapter_id: {type: integer}
+        chapter_id: {type: [integer, 'null'], description: Opsional. Relasi historis dipertahankan jika tidak dikirim saat pengeditan.}
         material_id: {type: integer}
         class_ids: {type: array, items: {type: integer}}
         publish_at: {type: string, format: date-time}
-        required: {type: boolean}
         due_at: {type: string, format: date-time}
         max_score: {type: integer}
         late: {type: boolean}

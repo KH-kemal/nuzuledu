@@ -15,6 +15,14 @@ Baseline produk adalah [PRD](PRD.md). M0 hingga alur utama M6 telah diverifikasi
 
 ## Rencana M5 dan M6
 
+Penyederhanaan alur materi atas permintaan pengguna (22 Desember 2026): guru membuat materi langsung dengan judul bebas; daftar materi ditampilkan berurutan tanpa pengelompokan bab. Pilihan bab pada tugas, monitoring dan laporan dihilangkan dari UI. Relasi bab lama tetap tersimpan dan aturan akses induk tetap berlaku agar publikasi dan target kelas lama tidak berubah. Endpoint lama tetap kompatibel.
+
+Verifikasi pembaruan: PHPUnit 29 tes/381 asersi, Pint 74 file, ESLint, TypeScript, Vite, validasi OpenAPI, Vitest 6 tes dan satu E2E alur guru/siswa lulus. Pemeriksaan E2E awal mencari indikator progres bab yang telah dihilangkan, lalu diperbarui untuk memeriksa status selesai pada materi. Aplikasi development telah dibangun ulang dan health API berstatus ready.
+
+Pembaruan materi berikutnya (22 Desember 2026): materi menjadi bahan baca tanpa status wajib/tambahan atau penyelesaian. Dashboard menghitung materi tersedia. Monitoring dan laporan progres menggunakan pengumpulan tugas, nilai dan presensi. Laporan materi mencatat konten yang tersedia untuk siswa, termasuk tanggal publikasi. Riwayat penyelesaian lama tetap tersimpan dan tidak digunakan; pembukaan terakhir digunakan untuk tombol lanjutkan bacaan pribadi.
+
+Verifikasi: PHPUnit 29 tes/391 asersi, Pint 74 file, Go vet dan Go test, ESLint, TypeScript, build Vite, validasi OpenAPI, Vitest 6 tes, serta satu E2E guru/siswa lulus. E2E memeriksa bahwa materi bisa dibaca tanpa tombol selesai, tugas tetap dikumpulkan, dan metrik penyelesaian materi tidak muncul. Laravel dan Go development telah dibangun ulang; health API ready.
+
 1. M5 memakai cakupan akses M2–M4, agregasi Go tanpa data identitas, dashboard dan monitoring.
 2. Tambahkan kalender dari sumber dan notifikasi dengan tanda baca per akun. Uji kegagalan Go, isolasi, metrik dan browser sebelum M6.
 3. M6 menambahkan preferensi, branding, bobot nilai, impor dengan pratinjau dan laporan CSV/XLSX melalui antrean.

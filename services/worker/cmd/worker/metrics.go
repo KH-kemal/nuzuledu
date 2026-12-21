@@ -7,8 +7,8 @@ import (
 )
 
 type sample struct {
-	Required, Completed, Tasks, Submitted, Timely, Sessions, Present int
-	Scores                                                           []struct{ Score, Maximum, Weight float64 }
+	Tasks, Submitted, Timely, Sessions, Present int
+	Scores                                      []struct{ Score, Maximum, Weight float64 }
 }
 
 func ratio(n, d float64) *float64 {
@@ -37,7 +37,6 @@ func metrics(w http.ResponseWriter, r *http.Request) {
 			total += g.Weight
 		}
 		out = append(out, map[string]*float64{
-			"progress":    ratio(float64(s.Completed), float64(s.Required)),
 			"submission":  ratio(float64(s.Submitted), float64(s.Tasks)),
 			"punctuality": ratio(float64(s.Timely), float64(s.Submitted)),
 			"attendance":  ratio(float64(s.Present), float64(s.Sessions)),

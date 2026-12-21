@@ -27,7 +27,10 @@ func TestMetrics(t *testing.T) {
 		if err := json.Unmarshal(w.Body.Bytes(), &data); err != nil || len(data) != 2 {
 			t.Fatal(w.Body.String())
 		}
-		for k, v := range map[string]float64{"average": 37.5, "attendance": 50, "progress": 50, "submission": 75, "punctuality": 66.67} {
+		if _, ok := data[0]["progress"]; ok {
+			t.Fatal("material completion metric must not be exposed")
+		}
+		for k, v := range map[string]float64{"average": 37.5, "attendance": 50, "submission": 75, "punctuality": 66.67} {
 			if data[0][k] != v || data[1][k] != nil {
 				t.Fatal(data)
 			}

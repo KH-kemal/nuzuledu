@@ -42,27 +42,6 @@ export function ImportPage(){
   </div>
 }
 
-function ChapterFilter(){
-  const [items,set]=useState<{id:number;title:string}[]>([])
-  const [error,fail]=useState('')
-  useEffect(()=>{
-    const controller=new AbortController()
-    async function load(){
-      const rows:{id:number;title:string}[]=[]
-      for(let page=1;;page++){
-        const result=await api<{items:typeof rows;more:boolean}>('/learning?kind=chapters&page='+page,{signal:controller.signal})
-        rows.push(...result.items)
-        if(!result.more)break
-      }
-      if(!controller.signal.aborted)set(rows)
-    }
-    void load().catch(e=>{if(!controller.signal.aborted)fail(errorMessage(e))})
-    return ()=>controller.abort()
-  },[])
-  return <label>Bab<select name="chapter_id"><option value="">Semua bab</option>
-    {items.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>{error&&<span role="alert">{error}</span>}</label>
-}
-
 function Filters({kind}:{kind:string}){
   const groups=useResource<Resource<ClassSummary[]>>('/admin/classes').data
   const [term,set]=useState('')
@@ -73,7 +52,6 @@ function Filters({kind}:{kind:string}){
     <label>Cari nama atau email<input type="search" onChange={e=>set(e.target.value)} maxLength={100}/></label>
     <label>Siswa<select name="student_id" required={!!term}><option value="">{term?'Pilih siswa':'Semua siswa'}</option>
       {students.status==='ready'&&students.value.data.map(s=><option key={s.id} value={s.id}>{s.name} · {s.email}</option>)}</select></label>
-    {!['students','attendance'].includes(kind)&&<ChapterFilter/>}
     {kind!=='progress'&&<><label>Dari tanggal<input type="date" name="from"/></label><label>Sampai tanggal<input type="date" name="to"/></label></>}
     {[groups,students].some(x=>x.status==='error')&&<p role="alert">Sebagian filter gagal dimuat. Muat ulang halaman.</p>}
   </>

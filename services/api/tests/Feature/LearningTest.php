@@ -99,12 +99,32 @@ class LearningTest extends TestCase
         $this->putJson($path, ['complete' => true])->assertNoContent();
         $this->putJson($path)->assertNoContent();
         $this->assertDatabaseCount('material_progress', 1);
-        $this->getJson('/api/v1/learning?kind=materials')->assertJsonPath('items.0.completed', 1);
+        $this->assertDatabaseHas('material_progress', ['completed_at' => null]);
+        $this->getJson('/api/v1/learning?kind=materials')->assertJsonMissingPath('items.0.completed')->assertJsonMissingPath('items.0.required');
+        DB::table('material_progress')->where('material_id', $id)->update(['completed_at' => now()]);
+        $this->getJson('/api/v1/dashboard')->assertOk()->assertJsonPath('materials', 1)->assertJsonPath('lessons.0.id', $id)->assertJsonMissingPath('stats.completed')->assertJsonMissingPath('stats.required');
         foreach ([['status' => 'draft'], ['status' => 'hidden'], ['status' => 'published', 'publish_at' => now()->addDay()]] as $change) {
             DB::table('learning_items')->where('id', $chapter)->update($change);
             $this->getJson($file)->assertNotFound();
             $this->putJson($path)->assertNotFound();
         }
+    }
+
+    public function test_material_can_be_created_without_chapter_and_respects_class_access(): void
+    {
+        $teacher = $this->loginAsRole('admin');
+        $class = StudyClass::create(['name' => 'A']);
+        $id = $this->createItem('materials', ['class_ids' => [$class->id]]);
+        $this->assertDatabaseHas('learning_items', ['id' => $id, 'chapter_id' => null]);
+        $this->getJson('/api/v1/learning?kind=materials')->assertJsonPath('classes.0.id', $class->id);
+        $student = $this->loginAsRole('student');
+        $this->getJson('/api/v1/learning?kind=materials')->assertJsonCount(0, 'items');
+        $student->classes()->attach($class);
+        $this->getJson('/api/v1/learning?kind=materials')->assertJsonPath('items.0.id', $id);
+        $this->putJson("/api/v1/student/materials/$id/progress", ['complete' => true])->assertNoContent();
+        $this->actingAs($teacher);
+        $this->assertDatabaseHas('material_progress', ['material_id' => $id, 'completed_at' => null]);
+        $this->getJson('/api/v1/learning?kind=materials')->assertJsonMissingPath('items.0.completed')->assertJsonPath('items.0.opened', null);
     }
 
     public function test_deadline_retry_and_privacy(): void

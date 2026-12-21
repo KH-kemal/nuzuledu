@@ -97,7 +97,6 @@ class OverviewController
             $data['stats'] = $progress->calculate([$progress->sample($u)])[0];
             $seen = DB::table('material_progress')->where('student_id', $u->id);
             $data['resume'] = (clone $seen)->join('learning_items', 'learning_items.id', '=', 'material_progress.material_id')->whereIn('material_progress.material_id', (clone $materials)->select('id'))->orderByDesc('last_opened_at')->first(['material_progress.material_id as id', 'title']);
-            $materials->whereNotIn('id', $seen->whereNotNull('completed_at')->select('material_id'));
             $tasks->whereNotIn('id', (clone $works)->select('assignment_id'));
             $data['grades'] = DB::table('grades as g')->join('submissions as s', 's.id', '=', 'g.submission_id')->join('learning_items as l', 'l.id', '=', 's.assignment_id')->whereIn('s.id', $works->select('id'))->whereNotNull('g.published_at')->orderByDesc('g.id')->limit(4)->get(['l.title', 'g.score', 'g.max_score', 'g.revision', 'g.published_at']);
         }

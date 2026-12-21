@@ -4,14 +4,14 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage } from '../../lib/api'
 import './learning.css'
 
-const names = { chapters: 'Bab', materials: 'Materi', assignments: 'Tugas' }
+const names = { materials: 'Materi', assignments: 'Tugas' }
 type Kind = keyof typeof names
 type Attachment = { id: number; name: string; mime: string }
 type Content = { file?: Attachment; link?: string }
 type Item = Content & {
   id: number; title: string; kind: Kind; body: string; position: number
   status: 'published' | 'hidden' | 'draft'; publish_at: string; class_ids: number[]
-  chapter_id: number; material_id: number; required: boolean; completed: number; opened: string
+  chapter_id: number; material_id: number; opened: string | null
   due_at: string; late: boolean; resubmit: boolean; max_score: number; extensions: string; max_mb: number
   weight: number
 }
@@ -60,15 +60,13 @@ function Editor({ kind, item, catalog, save, cancel, busy }: {
     const data = new FormData(e.currentTarget)
     if (item) data.set('id', String(item.id))
     for (const field of ['publish_at','due_at']) if (data.get(field)) data.set(field, data.get(field) + ':00+07:00')
-    for (const field of ['required','late','resubmit']) data.set(field, data.has(field) ? '1' : '0')
+    for (const field of ['late','resubmit']) data.set(field, data.has(field) ? '1' : '0')
     if (!(data.get('file') as File).size) data.delete('file')
     save(data)
   }
   return <form className="identity-card form-stack" onSubmit={submit}>
     <h2>{item ? 'Edit' : 'Tambah'} {names[kind]}</h2>
-    <label>Judul<input name="title" required maxLength={180} defaultValue={item?.title} /></label>
-    {kind !== 'chapters' && <label>Bab<select name="chapter_id" required={kind === 'materials'} defaultValue={item?.chapter_id ?? ''}>
-      <option value="">Pilih bab</option>{catalog.chapters.map(c=><option value={c.id} key={c.id}>{c.title}</option>)}</select></label>}
+    <label>Judul<input name="title" required maxLength={180} placeholder={kind === 'materials' ? 'Contoh: Bab 1 - Pengenalan Algoritma' : undefined} defaultValue={item?.title} /></label>
     {kind === 'assignments' && <label>Materi terkait<select name="material_id" defaultValue={item?.material_id ?? ''}>
       <option value="">Tanpa materi</option>{catalog.materials.map(c=><option value={c.id} key={c.id}>{c.title}</option>)}</select></label>}
     <label>{kind === 'assignments' ? 'Instruksi' : 'Isi'}<textarea rows={5} name="body" placeholder="Gunakan **tebal** atau _miring_" defaultValue={item?.body ?? ''} /></label>
@@ -82,7 +80,6 @@ function Editor({ kind, item, catalog, save, cancel, busy }: {
     </div>
     {!!catalog.classes.length && <fieldset><legend>Target kelas · kosong untuk semua</legend>
       {catalog.classes.map(c=><label key={c.id}><input type="checkbox" name="class_ids[]" value={c.id} defaultChecked={item?.class_ids.includes(c.id)} />{c.name}</label>)}</fieldset>}
-    {kind === 'materials' && <label><input type="checkbox" name="required" defaultChecked={item?.required ?? true} />Materi wajib</label>}
     {kind === 'assignments' && <>
       <div className="lesson-grid">
         <label>Tenggat (WIB)<input type="datetime-local" name="due_at" required defaultValue={wib(item?.due_at)} /></label>
@@ -174,8 +171,8 @@ export function LearningPage({ admin=false, tasks=false }: { admin?: boolean; ta
   useEffect(()=>{
     const c=new AbortController()
     const load=(kind:Kind)=>pages<Item>('/learning?kind='+kind+'&',c.signal)
-    Promise.all([load('chapters'),load('materials'),load('assignments')]).then(([a,b,d])=>{
-      if (!c.signal.aborted) setCatalog({chapters:a.items,materials:b.items,assignments:d.items,classes:a.classes})
+    Promise.all([load('materials'),load('assignments')]).then(([materials,assignments])=>{
+      if (!c.signal.aborted) setCatalog({materials:materials.items,assignments:assignments.items,classes:materials.classes})
     }).catch(e=>{if (!c.signal.aborted) fail(errorMessage(e))})
     return ()=>c.abort()
   },[revision])
@@ -191,8 +188,8 @@ export function LearningPage({ admin=false, tasks=false }: { admin?: boolean; ta
     select(item.id)
     if (!admin && item.kind==='materials') void mutate('/student/materials/'+item.id+'/progress','PUT',{},'')
   }
-  const lessons=catalog?.chapters.flatMap(c=>catalog.materials.filter(m=>m.chapter_id===c.id)) ?? []
-  const last=lessons.filter(m=>m.opened).sort((a,b)=>b.opened.localeCompare(a.opened))[0]
+  const lessons=catalog?.materials ?? []
+  const last=lessons.filter(m=>m.opened).sort((a,b)=>(b.opened ?? '').localeCompare(a.opened ?? ''))[0]
   function actions(item: Item) {
     return admin && <div className="lesson-row">
       <small>{item.status==='published'?'Terbit '+time(item.publish_at):item.status==='draft'?'Draf':'Tersembunyi'}</small>
@@ -205,14 +202,13 @@ export function LearningPage({ admin=false, tasks=false }: { admin?: boolean; ta
     return <article className="identity-card form-stack" key={item.id}>
       <div className="lesson-row">
         <button className="lesson-title" aria-expanded={selected===item.id} disabled={busy} onClick={()=>selected===item.id?select(undefined):open(item)}>{item.title}</button>
-        <small>{tasks?'Tenggat '+time(item.due_at):(item.required?'Wajib':'Tambahan')+' · '+(admin?item.completed+' siswa selesai':item.completed?'Selesai':'Belum selesai')}</small>
+        {tasks && <small>Tenggat {time(item.due_at)}</small>}
       </div>
       {actions(item)}
       {selected===item.id && <>
         <Reading item={item} text={item.body} />
         {tasks ? <Assignment item={item} admin={admin} /> : !admin && <div className="lesson-row">
           {index>0 && <button disabled={busy} onClick={()=>open(lessons[index-1])}>Sebelumnya</button>}
-          {!item.completed && <button className="button" disabled={busy} onClick={()=>mutate('/student/materials/'+item.id+'/progress','PUT',{complete:true},'Materi selesai.')}>Tandai selesai</button>}
           {index+1<lessons.length && <button disabled={busy} onClick={()=>open(lessons[index+1])}>Berikutnya</button>}
         </div>}
       </>}
@@ -220,7 +216,7 @@ export function LearningPage({ admin=false, tasks=false }: { admin?: boolean; ta
   }
   return <div className="learning form-stack">
     <div className="lesson-row"><h1>{tasks?'Tugas':'Materi'}</h1>
-      {admin && !editing && catalog && (tasks?['assignments'] as const:['chapters','materials'] as const).map(kind=>
+      {admin && !editing && catalog && (tasks?['assignments'] as const:['materials'] as const).map(kind=>
         <button className="button" key={kind} onClick={()=>{edit({kind});fail('');notify('')}}>Tambah {names[kind]}</button>)}
     </div>
     {error && <p role="alert">{error} {!editing && <button onClick={()=>{fail('');refresh(n=>n+1)}}>Coba lagi</button>}</p>}
@@ -228,17 +224,8 @@ export function LearningPage({ admin=false, tasks=false }: { admin?: boolean; ta
     {!catalog && !error && <p role="status">Memuat pembelajaran…</p>}
     {catalog && (editing ? <Editor {...editing} busy={busy} catalog={catalog} cancel={()=>{edit(undefined);fail('')}} save={data=>mutate('/admin/learning/'+editing.kind,'POST',data)} /> : <>
       {!tasks && last && <button onClick={()=>open(last)}>Lanjutkan · {last.title}</button>}
-      {!(tasks?catalog.assignments:catalog.chapters).length && <p className="identity-card">Belum ada {tasks?'tugas':'bab'} yang tersedia.</p>}
-      {tasks ? catalog.assignments.map(card) : catalog.chapters.map((c,i)=>{
-        const items=lessons.filter(m=>m.chapter_id===c.id)
-        const required=items.filter(m=>m.required)
-        const percent=required.length?Math.round(100*required.filter(m=>m.completed).length/required.length)+'%':'—'
-        return <section className="lesson-note form-stack" key={c.id}>
-          <div className="lesson-row"><small>BAB {i+1}</small><h2>{c.title}</h2>{!admin && <strong>Progres {percent}</strong>}</div>
-          {actions(c)}<Reading item={c} text={c.body} />
-          {items.length?items.map(card):<p>Belum ada materi.</p>}
-        </section>
-      })}
+      {!(tasks?catalog.assignments:lessons).length && <p className="identity-card">Belum ada {tasks?'tugas':'materi'} yang tersedia.</p>}
+      {(tasks ? catalog.assignments : lessons).map(card)}
     </>)}
   </div>
 }

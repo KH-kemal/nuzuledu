@@ -21,7 +21,7 @@ Durasi penyimpanan dapat diubah dengan `REPORT_RETENTION_HOURS` di `.env` sebelu
 
 ## Pembelajaran M2
 
-Setelah migrasi, masuk sebagai guru dan buka **Materi**. Buat bab, pilih status **Terbit**, lalu tambahkan materi wajib pada bab itu. Isi urutan untuk menyusun bab atau materi. Waktu terbit kosong berarti sekarang. Jadwal menggunakan WIB. Siswa harus memenuhi target kelas pada materi dan semua induknya. Tanpa pilihan kelas, konten berlaku global dalam cakupan induknya.
+Setelah migrasi, masuk sebagai guru dan buka **Materi**. Klik **Tambah Materi**, isi judul (misalnya Bab 1 - Pengenalan Algoritma), isi materi dan pilih status **Terbit**. Isi urutan untuk menyusun materi. Siswa dapat langsung membuka dan membaca materi tanpa status wajib atau selesai. Waktu terbit kosong berarti sekarang. Jadwal menggunakan WIB. Siswa harus memenuhi target kelas pada materi dan semua induknya. Tanpa pilihan kelas, konten berlaku global dalam cakupan induknya.
 
 Di **Tugas**, isi instruksi, tenggat, aturan kirim ulang dan ekstensi berkas. Siswa dapat mengirim teks, tautan HTTP(S) atau berkas. Buka judul tugas untuk memeriksa versi pekerjaan dan peserta yang belum mengumpulkan. Penilaian dan permintaan revisi mengikuti M3.
 
@@ -29,7 +29,7 @@ Setiap konten dan versi pekerjaan mendukung satu lampiran hingga 25 MB. PDF, PNG
 
 ## Pembelajaran M2
 
-Setelah migrasi, masuk sebagai guru dan buka **Materi**. Buat bab, pilih status **Terbit**, lalu tambahkan materi wajib pada bab itu. Isi urutan untuk menyusun bab atau materi. Waktu terbit kosong berarti sekarang. Jadwal menggunakan WIB. Siswa harus memenuhi target kelas pada materi dan semua induknya. Tanpa pilihan kelas, konten berlaku global dalam cakupan induknya.
+Setelah migrasi, masuk sebagai guru dan buka **Materi**. Klik **Tambah Materi**, isi judul (misalnya Bab 1 - Pengenalan Algoritma), isi materi dan pilih status **Terbit**. Isi urutan untuk menyusun materi. Siswa dapat langsung membuka dan membaca materi tanpa status wajib atau selesai. Waktu terbit kosong berarti sekarang. Jadwal menggunakan WIB. Siswa harus memenuhi target kelas pada materi dan semua induknya. Tanpa pilihan kelas, konten berlaku global dalam cakupan induknya.
 
 Di **Tugas**, isi instruksi, tenggat, aturan kirim ulang dan ekstensi berkas. Siswa dapat mengirim teks, tautan HTTP(S) atau berkas. Buka judul tugas untuk memeriksa versi pekerjaan dan peserta yang belum mengumpulkan. Penilaian dan permintaan revisi mengikuti M3.
 

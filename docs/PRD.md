@@ -18,7 +18,7 @@ Dua role: `admin` (guru sekaligus administrator) dan `student`. Satu mata pelaja
 | Kapabilitas | Admin/Guru | Siswa |
 |---|---|---|
 | Akun dan kelas | Kelola semua siswa | Profil sendiri |
-| Materi | CRUD, draft, jadwal, publikasi | Baca materi yang tersedia, tandai selesai |
+| Materi | CRUD, draft, jadwal, publikasi | Baca materi yang tersedia |
 | Tugas | CRUD, atur pengumpulan, periksa | Kumpulkan pekerjaan sendiri |
 | Nilai | Nilai, revisi, publikasi, ekspor | Nilai sendiri yang diterbitkan |
 | Presensi | Sesi, koreksi, persetujuan izin | Presensi sendiri, ajukan izin/sakit |
@@ -90,11 +90,11 @@ Guru: total/aktif siswa, materi, tugas, pengumpulan belum diperiksa dan dinilai,
 **AC:** angka bersumber dari data nyata dengan definisi konsisten; data siswa lain tidak bocor; card navigasi menuju detail yang relevan; tanpa data tampil empty state, bukan angka dummy; statistik gagal dapat dicoba ulang.
 
 ### FR-04 — Materi pembelajaran (P0)
-Bab dan submateri berurutan; CRUD, reorder, draft, tanggal publikasi, tampil/sembunyi, wajib/tambahan, target kelas opsional. Isi berupa rich text aman, PDF, Word, PowerPoint, gambar, video, YouTube, tautan dan lampiran. Siswa dapat membaca, preview format yang didukung browser, unduh, menandai selesai dan lanjutkan materi terakhir. Untuk DOCX/PPTX tanpa viewer terkonfigurasi, gunakan fallback unduh; jangan menjanjikan preview native yang tidak tersedia.
-**AC:** draft/tersembunyi/masa depan tidak dapat dibaca termasuk URL file langsung; urutan tersimpan; satu record progres per siswa/materi; materi wajib menentukan persentase bab; admin melihat progres per materi; tautan eksternal dan HTML disanitasi.
+Materi berurutan dengan judul bebas yang dapat mencantumkan nama bab; CRUD, reorder, draft, tanggal publikasi, tampil/sembunyi, target kelas opsional. Isi berupa rich text aman, PDF, Word, PowerPoint, gambar, video, YouTube, tautan dan lampiran. Siswa dapat membaca, preview format yang didukung browser, unduh, dan lanjutkan materi terakhir. Untuk DOCX/PPTX tanpa viewer terkonfigurasi, gunakan fallback unduh; jangan menjanjikan preview native yang tidak tersedia.
+**AC:** draft/tersembunyi/masa depan tidak dapat dibaca termasuk URL file langsung; urutan tersimpan; waktu buka terakhir untuk melanjutkan bacaan pribadi; materi tidak mempunyai status wajib atau selesai; tautan eksternal dan HTML disanitasi.
 
 ### FR-05 — Manajemen dan pengumpulan tugas (P0)
-Guru CRUD tugas, bab/materi opsional, instruksi, lampiran, publikasi, deadline, nilai maksimal, jenis/ukuran file, opsi terlambat, opsi pengumpulan ulang, daftar sudah/belum mengumpulkan, unduh pekerjaan. Siswa melihat detail, mengirim teks/file/tautan, mengedit sesuai aturan, melihat histori, mengirim revisi dan feedback.
+Guru CRUD tugas, materi opsional, instruksi, lampiran, publikasi, deadline, nilai maksimal, jenis/ukuran file, opsi terlambat, opsi pengumpulan ulang, daftar sudah/belum mengumpulkan, unduh pekerjaan. Siswa melihat detail, mengirim teks/file/tautan, mengedit sesuai aturan, melihat histori, mengirim revisi dan feedback.
 **AC:** server menolak file yang tidak sesuai, deadline terlewati tanpa izin, serta akses pekerjaan milik siswa lain; pengumpulan sukses hanya setelah data/file tersimpan; retry tidak membuat versi ganda; histori versi tidak tertimpa; guru dapat mengunduh lampiran yang diotorisasi; tugas yang belum terbit tidak terlihat siswa.
 
 ### FR-06 — Penilaian dan feedback (P0; bobot/ekspor P1)
@@ -122,11 +122,11 @@ In-app notification untuk materi/tugas baru, tenggat, pengumpulan sukses, nilai 
 **AC:** event yang sama tidak menghasilkan duplikasi; notifikasi hanya untuk penerima berhak; link memeriksa izin saat dibuka; tandai dibaca tidak mengubah akun lain; kegagalan pengiriman dapat diproses ulang. Default pengingat usulan 24 jam sebelum tenggat dan 30 menit sebelum jadwal; dapat dikonfigurasi.
 
 ### FR-12 — Monitoring progres (P1)
-Guru melihat progres tiap siswa: materi selesai/belum, pengumpulan selesai/belum, ketepatan waktu, rata-rata nilai, kehadiran, aktivitas terakhir. Filter kelas, bab, siswa; detail dengan grafik. Siswa melihat data sendiri.
+Guru melihat progres tiap siswa: pengumpulan tugas selesai/belum, ketepatan waktu, rata-rata nilai, kehadiran, aktivitas terakhir. Filter kelas dan siswa; detail dengan grafik. Siswa melihat data sendiri.
 **AC:** agregat sesuai definisi pada bagian 7 dan hasil ekspor; tidak menganggap buka halaman sebagai selesai; nol denominator tampil “—” atau belum ada data, bukan persentase palsu.
 
 ### FR-13 — Laporan dan rekapitulasi (P1)
-Rekap siswa, tugas, nilai, presensi, materi, progres per siswa; filter siswa/kelas/bab/tanggal sesuai jenis laporan. Excel (.xlsx) dan CSV. Job asynchronous untuk ekspor berat dengan status queued/processing/completed/failed, tombol unduh setelah selesai.
+Rekap siswa, tugas, nilai, presensi, materi, progres per siswa; filter siswa/kelas/tanggal sesuai jenis laporan. Excel (.xlsx) dan CSV. Job asynchronous untuk ekspor berat dengan status queued/processing/completed/failed, tombol unduh setelah selesai.
 **AC:** isi ekspor sesuai filter dan hak akses; file tidak publik, URL unduh terbatas waktu atau route terotorisasi; job gagal dapat diulang; CSV aman dari formula injection; file ekspor memiliki masa retensi yang dikonfigurasi.
 
 ### FR-14 — Pengaturan website (P1; profil P0)
@@ -137,11 +137,11 @@ Identitas NuzulEdu, logo, nama mata pelajaran tunggal, informasi guru, preferens
 - Simpan waktu UTC, tampilkan Asia/Jakarta sebagai default; waktu server menjadi sumber keputusan deadline/presensi. Deadline inklusif: diterima tepat pada deadline; lewat deadline = terlambat.
 - Publikasi efektif jika status published, tidak diarsipkan, publish_at <= waktu kini, dan pengguna dalam target. Draft, scheduled dan hidden bukan konten tersedia. Scheduler hanya memicu event, akses tetap memeriksa waktu.
 - Tugas memiliki dimensi terpisah: status publikasi; ketepatan pengumpulan (belum, tepat waktu, terlambat, lewat tenggat); penilaian (belum dinilai, draft nilai, dinilai/terbit, perlu revisi). UI menggabungkan label tanpa menghilangkan informasi keterlambatan. Revisi memiliki batas waktu sendiri bila guru mengizinkan; aturan deadline awal tetap tercatat.
-- Progres materi = materi wajib tersedia yang ditandai selesai / seluruh materi wajib tersedia yang dapat diakses × 100. Materi tambahan tidak memengaruhi denominator. Jika tidak ada materi wajib, tampil “—”. Pembukaan materi hanya mencatat aktivitas terakhir.
+- Materi tersedia dihitung berdasarkan publikasi dan hak akses. Materi bersifat bacaan dan tidak memiliki target penyelesaian. Waktu buka terakhir hanya disimpan untuk membantu siswa melanjutkan bacaan.
 - Pengumpulan = jumlah tugas tersedia yang memiliki versi pengumpulan sah / jumlah tugas tersedia. Ketepatan = tugas dengan pengumpulan sah pertama tepat waktu / tugas yang pernah dikumpulkan × 100. Tugas belum dikumpulkan ditampilkan terpisah.
 - Rata-rata nilai = rata-rata skor terbit yang dinormalisasi ke skala 100; bila bobot diaktifkan, gunakan sum(nilai_normalisasi × bobot)/sum(bobot tugas yang dinilai). Tugas belum dinilai tidak dianggap nol; skor nol yang diterbitkan tetap dihitung. Bobot positif; tampilkan cakupan tugas yang telah dinilai.
 - Kehadiran = (hadir + terlambat) / sesi final yang wajib diikuti × 100. Izin, sakit, alfa ditampilkan terpisah. Sesi batal/masih aktif tidak masuk denominator; cakupan peserta disnapshot saat sesi dibuka (usulan). Koreksi tercatat.
-- Aktivitas terakhir = waktu aktivitas belajar bermakna (buka materi, selesai materi, submit, presensi), bukan polling aplikasi.
+- Aktivitas terakhir = waktu aktivitas belajar bermakna (submit, presensi), bukan polling aplikasi.
 - Penghapusan bab/tugas/siswa yang memiliki histori menggunakan arsip/soft delete; hard delete hanya data tanpa dependensi atau prosedur admin yang disetujui. Jangan menghapus histori nilai/presensi secara cascade tanpa kebijakan eksplisit.
 - Agregat memakai filter dan cakupan yang sama di Laravel/Go; dokumentasikan query dan uji fixture bersama.
 
@@ -154,7 +154,7 @@ Gunakan PK konsisten (usulan UUID), FK, timestamps, indeks pada FK/filter/tangga
 | classes, class_students | kelas opsional, unique(class_id,user_id) |
 | chapters | title, description, position, status |
 | materials, material_attachments | chapter_id, content, type, required, position, status, publish_at, file_id |
-| material_progress | student_id, material_id, completed_at, last_opened_at; unique pasangan |
+| material_progress | student_id, material_id, last_opened_at; unique pasangan; completed_at hanya untuk histori lama |
 | assignments, assignment_attachments | chapter/material opsional, instruction, publish_at, due_at, max_score, weight, late/resubmit flags, upload rules |
 | submissions, submission_files | assignment_id, student_id, version, text/link, submitted_at, lateness; unique triple versi |
 | grades, grade_histories | submission_id, score, feedback, revision_due_at, published_at, grader_id, perubahan |
@@ -198,19 +198,19 @@ Topbar: breadcrumb/judul halaman, pencarian materi/tugas/pengumuman (guru juga s
 | Login/reset | /login, /forgot-password, /reset-password | sama | Form sederhana, validasi inline, branding lavender |
 | Dashboard | /admin/dashboard | /student/dashboard | Ringkasan, aksi utama, statistik dan agenda |
 | Siswa | /admin/students | — | Tabel, filter, impor, detail siswa |
-| Materi | /admin/materials | /student/materials | Bab accordion/card, detail konten dan lampiran |
+| Materi | /admin/materials | /student/materials | Daftar materi berurutan, detail konten dan lampiran |
 | Tugas | /admin/assignments | /student/assignments | Tabel guru, card siswa, detail dan riwayat submit |
 | Nilai | /admin/grades | /student/grades | Tabel nilai, feedback, chart, penilaian per submission |
 | Jadwal | /admin/schedules | /student/schedules | Daftar agenda, detail kegiatan |
 | Presensi | /admin/attendance | /student/attendance | Sesi aktif, rekap dan status |
 | Kalender | /admin/calendar | /student/calendar | Bulan/minggu/hari, filter kategori |
 | Pengumuman | /admin/announcements | /student/announcements | Pinned notice dan histori |
-| Monitoring | /admin/monitoring | /student/progress | Progres per bab dan statistik |
+| Monitoring | /admin/monitoring | /student/progress | Progres tugas dan statistik |
 | Laporan | /admin/reports | — | Filter, job ekspor, unduh |
 | Pengaturan | /admin/settings | /student/settings | Profil, password, tema; guru juga identitas situs |
 | Notifikasi | /admin/notifications | /student/notifications | Riwayat, unread, deep link |
 
-Dashboard siswa: greeting lavender dengan CTA lanjutkan pembelajaran, empat stat card (progres, tugas aktif, rata-rata, kehadiran), materi terakhir, tenggat dan agenda, pengumuman. Dashboard guru: stat card siswa, materi, tugas perlu diperiksa, kehadiran; grafik aktivitas/pengumpulan, daftar tugas belum diperiksa, jadwal, aktivitas terbaru. Tidak ada course switcher karena hanya satu mapel. Detail materi: navigasi bab, area konten, tombol sebelumnya/berikutnya dan tandai selesai. Detail tugas: instruksi, deadline, status, lampiran, form submit dan histori. Detail penilaian guru: preview/unduh pekerjaan, skor, feedback, draft/publikasi, revisi. Halaman mobile prioritaskan aksi utama dan informasi tenggat.
+Dashboard siswa: greeting lavender dengan CTA lanjutkan pembelajaran, empat stat card (progres, tugas aktif, rata-rata, kehadiran), materi terakhir, tenggat dan agenda, pengumuman. Dashboard guru: stat card siswa, materi, tugas perlu diperiksa, kehadiran; grafik aktivitas/pengumpulan, daftar tugas belum diperiksa, jadwal, aktivitas terbaru. Tidak ada course switcher karena hanya satu mapel. Detail materi: navigasi materi, area konten, tombol sebelumnya/berikutnya. Detail tugas: instruksi, deadline, status, lampiran, form submit dan histori. Detail penilaian guru: preview/unduh pekerjaan, skor, feedback, draft/publikasi, revisi. Halaman mobile prioritaskan aksi utama dan informasi tenggat.
 
 ## 10. Kontrak API awal
 REST `/api/v1`; JSON kecuali upload/download; OpenAPI sebagai kontrak sebelum integrasi, tipe frontend dihasilkan atau disinkronkan dari kontrak. Daftar ini adalah kelompok endpoint, bukan spesifikasi lengkap setiap request/response.
@@ -259,7 +259,7 @@ Setiap milestone: inspeksi repository → rencana perubahan → kontrak/migrasi 
 - Laravel: unit dan feature test untuk rules, policies, file access, deadline, grade publish, attendance, imports, notifications.
 - Go: unit test agregat dan ekspor, integration test PostgreSQL, contract test HTTP internal, timeout/error, fixture konsisten dengan Laravel.
 - React: typecheck, ESLint, unit/component tests (Vitest + Testing Library usulan), E2E Playwright untuk dua role.
-- E2E kritis: login guru → buat bab/materi → publikasi → siswa baca/selesai → guru buat tugas → siswa submit → guru minta revisi → siswa kirim ulang → guru nilai/publikasi → siswa melihat nilai; guru membuka presensi → siswa check-in → guru menutup sesi → rekap; siswa A mencoba mengakses data/file siswa B dan ditolak.
+- E2E kritis: login guru → buat materi → publikasi → siswa membuka materi → guru buat tugas → siswa submit → guru minta revisi → siswa kirim ulang → guru nilai/publikasi → siswa melihat nilai; guru membuka presensi → siswa check-in → guru menutup sesi → rekap; siswa A mencoba mengakses data/file siswa B dan ditolak.
 - Uji boundary deadline (sebelum, tepat, sesudah), concurrent submit/check-in, akun nonaktif, draft/hidden, kosong, file invalid, reset token expired, kegagalan Go/Redis, ekspor dan restore.
 - CI: install dari lockfile, lint, typecheck, test, build image, migration test DB kosong. Pisahkan DB test dari DB pengguna; jangan menjalankan destructive migration pada production.
 - Done berarti fitur nyata terhubung API/DB, semua AC lulus, tidak ada placeholder/dummy produksi, error/loading/empty state tersedia, role/accessibility/responsiveness diuji, docs dan OpenAPI diperbarui, serta hasil test aktual dilaporkan. Jangan mengklaim test lulus bila belum dijalankan.

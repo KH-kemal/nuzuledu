@@ -81,14 +81,14 @@ test('guru membuat akun lewat UI, siswa mengatur password dari SMTP dan hak akse
       const teacher = await page.context().newPage()
       const learner = await studentContext.newPage()
       await teacher.goto('/admin/materials')
-      for (const kind of ['Bab', 'Materi', 'Tugas']) {
+      await expect(teacher.getByRole('button', { name: 'Tambah Bab', exact: true })).toHaveCount(0)
+      for (const kind of ['Materi', 'Tugas']) {
         if (kind === 'Tugas') await teacher.goto('/admin/assignments')
         await teacher.getByRole('button', { name: 'Tambah ' + kind }).click()
         await teacher.getByLabel('Judul').fill(kind + suffix)
         await teacher.getByRole('combobox', { name: 'Status' }).selectOption('published', { timeout: 10000 })
         await teacher.getByLabel(className, { exact: true }).check()
         if (kind === 'Materi') {
-          await teacher.locator('select[name=chapter_id]').selectOption({ label: 'Bab' + suffix })
           await teacher.getByRole('textbox', { name: 'Isi', exact: true }).fill('Bacaan ' + suffix)
         }
         if (kind === 'Tugas') await teacher.getByLabel('Tenggat (WIB)').fill('2099-01-01T12:00')
@@ -100,8 +100,8 @@ test('guru membuat akun lewat UI, siswa mengatur password dari SMTP dan hak akse
       await learner.goto('/student/materials')
       await learner.getByRole('button', { name: 'Materi' + suffix }).click()
       await expect(learner.getByText('Bacaan ' + suffix)).toBeVisible()
-      await learner.getByRole('button', { name: 'Tandai selesai' }).click()
-      await expect(learner.getByText('Progres 100%').first()).toBeVisible()
+      await expect(learner.getByRole('button', { name: 'Tandai selesai' })).toHaveCount(0)
+      await expect(learner.getByRole('article').filter({ hasText: 'Materi' + suffix }).getByText(/Wajib|Belum selesai/)).toHaveCount(0)
       await learner.goto('/student/assignments')
       await learner.getByRole('button', { name: 'Tugas' + suffix }).click()
       await learner.getByLabel('Jawaban').fill('Jawaban ' + suffix)
@@ -197,7 +197,9 @@ test('guru membuat akun lewat UI, siswa mengatur password dari SMTP dan hak akse
         await learner.goto('/student/dashboard')
         await expect(learner.getByText('Rata-rata', {exact:false}).first()).toBeVisible()
         const summary = await learner.request.get('/api/v1/dashboard')
-        expect((await summary.json()).stats.metrics).toMatchObject({average:85, progress:100, attendance:100})
+        const metrics = (await summary.json()).stats.metrics
+        expect(metrics).toMatchObject({average:85, submission:100, attendance:100})
+        expect(metrics).not.toHaveProperty('progress')
         await learner.goto('/student/calendar')
         await expect(learner.getByText('Pengumuman'+suffix, {exact:false}).first()).toBeVisible()
         await learner.goto('/student/notifications')
